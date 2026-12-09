@@ -28,11 +28,11 @@ git version 2.52.1
 
 ## 安全与服务
 SELinux: Enforcing
-firewalled: inactive
+firewalld: active (running)
                 Time zone: Asia/Shanghai (CST, +0800)
 System clock synchronized: yes
               NTP service: active
-faile units:
+failed units:
 
 ## Docker
 Storage=overlayfs CgroupDriver=systemd CgroupVersion=2
