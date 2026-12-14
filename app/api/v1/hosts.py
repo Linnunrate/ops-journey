@@ -1,3 +1,5 @@
+import json
+
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
@@ -53,6 +55,7 @@ def list_hosts(
     keyword: str | None = Query(default=None, max_length=128),
     group_id: int | None = Query(default=None, ge=1),
     host_status: str | None = Query(default=None, alias="status", max_length=16),
+    tag: str | None = Query(default=None, min_length=1, max_length=32),
     _: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> HostList:
@@ -64,6 +67,8 @@ def list_hosts(
         filters.append(Host.group_id == group_id)
     if host_status:
         filters.append(Host.status == host_status)
+    if tag:
+        filters.append(func.json_contains(Host.tags, json.dumps(tag)))
 
     count_stmt = select(func.count()).select_from(Host)
     list_stmt = select(Host)
