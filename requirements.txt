@@ -1,0 +1,13 @@
+fastapi
+uvicorn[standard]
+sqlalchemy>=2.0,<2.2
+alembic
+pymysql
+pydantic-settings
+pyJWT
+passlib[bcrypt]
+bcrypt==4.0.1
+python-multipart
+pytest
+httpx
+pytest-cov
