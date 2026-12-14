@@ -125,3 +125,4 @@ TEST_DATABASE_URL='mysql+pymysql://ops:你的密码@127.0.0.1:3306/ops_test?char
 - `.env` 不入库；`SECRET_KEY`、数据库密码不要提交。
 - `docs/requirements.md` 是 W2 的范围基线，原型在 `docs/prototype/`。
 - 当前数据库模型按需求文档实现 9 张表；标签用 `hosts.tags` JSON 字段，暂不做独立标签表。
+- W2 已合并到 `main`（PR #1，2026-12-14）；后续从 `main` 拉新分支继续。
