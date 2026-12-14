@@ -2,7 +2,7 @@
 
 轻量运维平台，Python 运维开发实习项目。目标是覆盖“资产管理 → 无 Agent 采集 → 巡检报告 → 告警”的最小闭环，同时练习 FastAPI、MySQL、Docker、Alembic、JWT 和 pytest。
 
-当前进度：W2（D1–D6）。已完成 FastAPI 骨架、MySQL 容器、核心数据模型、JWT 登录与三种角色、资产 CRUD、分组树、标签聚合和 API 测试。
+当前进度：W2 完成（D1–D7）。已完成 FastAPI 骨架、MySQL 容器、核心数据模型、JWT 登录与三种角色、资产 CRUD、分组树、标签聚合、API 测试和 W2 自审。
 
 ## 技术栈
 
@@ -77,7 +77,7 @@ pytest -q
 pytest -q --cov=app --cov-report=term-missing
 ```
 
-当前结果：`13 passed`，覆盖率约 `93%`。
+当前结果：`14 passed`，覆盖率约 `93%`。
 
 如果测试库密码与默认值不同，用环境变量覆盖：
 
@@ -118,7 +118,7 @@ TEST_DATABASE_URL='mysql+pymysql://ops:你的密码@127.0.0.1:3306/ops_test?char
 - [x] D4 资产 CRUD + 分页/关键词/筛选
 - [x] D5 分组树 + 标签聚合 + 非空删除保护
 - [x] D6 pytest + README
-- [ ] D7 自审、合并 PR #1
+- [x] D7 自审、合并 PR #1
 
 ## 说明
 

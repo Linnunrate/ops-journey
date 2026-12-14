@@ -64,3 +64,26 @@ def test_admin_can_create_user(client, admin_headers):
         data={"username": "audit-user", "password": "audit-pass-123"},
     )
     assert response.status_code == 200
+
+
+def test_operator_can_write_assets_but_not_manage_users(client, operator_headers):
+    response = client.post(
+        "/api/v1/hosts",
+        json={
+            "hostname": "operator-host",
+            "ip": "192.168.10.51",
+            "username": "devops",
+        },
+        headers=operator_headers,
+    )
+    assert response.status_code == 201, response.text
+
+    response = client.post(
+        "/api/v1/groups",
+        json={"name": "operator-group"},
+        headers=operator_headers,
+    )
+    assert response.status_code == 201, response.text
+
+    response = client.get("/api/v1/auth/users", headers=operator_headers)
+    assert response.status_code == 403

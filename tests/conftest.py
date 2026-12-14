@@ -98,3 +98,8 @@ def admin_headers(client):
 @pytest.fixture()
 def viewer_headers(client):
     return _login(client, "viewer", VIEWER_PASSWORD)
+
+
+@pytest.fixture()
+def operator_headers(client):
+    return _login(client, "operator", OPERATOR_PASSWORD)
