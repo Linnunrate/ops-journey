@@ -82,7 +82,7 @@ pytest -q
 pytest -q --cov=app --cov-report=term-missing
 ```
 
-当前结果：`14 passed`，覆盖率约 `93%`。
+当前结果：`34 passed`，覆盖率约 `89%`（W3 页面与 CSV 导入完成后；W2 时为 14 passed / 93%）。
 
 如果测试库密码与默认值不同，用环境变量覆盖：
 
