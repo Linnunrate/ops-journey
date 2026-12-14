@@ -1,6 +1,15 @@
 import json
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    HTTPException,
+    Query,
+    Response,
+    UploadFile,
+    status,
+)
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -10,7 +19,14 @@ from app.db.session import get_db
 from app.models.host import Host
 from app.models.host_group import HostGroup
 from app.models.user import User
-from app.schemas.host import HostCreate, HostList, HostOut, HostUpdate
+from app.schemas.host import (
+    HostCreate,
+    HostImportResult,
+    HostList,
+    HostOut,
+    HostUpdate,
+)
+from app.services.host_import import import_hosts_csv
 
 router = APIRouter(prefix="/hosts", tags=["hosts"])
 
@@ -114,6 +130,39 @@ def create_host(
         )
     db.refresh(host)
     return host
+
+
+@router.post(
+    "/import",
+    response_model=HostImportResult,
+    summary="Import hosts from CSV",
+)
+async def import_hosts(
+    file: UploadFile = File(...),
+    _: User = Depends(require_role("admin", "operator")),
+    db: Session = Depends(get_db),
+) -> HostImportResult:
+    raw = await file.read()
+    if len(raw) > 1024 * 1024:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="CSV 文件不能超过 1MB",
+        )
+    try:
+        text = raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="CSV 必须是 UTF-8 编码",
+        )
+
+    result = import_hosts_csv(db, text)
+    if result.errors:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=result.model_dump(),
+        )
+    return result
 
 
 @router.get("/{host_id}", response_model=HostOut, summary="Get host")

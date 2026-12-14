@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block page_title %}{{ heading }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="crumb"><a href="/assets">资产</a> / {{ heading }}</div>
+    <h1>{{ heading }}</h1>
+  </div>
+</div>
+
+{% if error %}
+<div class="alert alert-error">{{ error }}</div>
+{% endif %}
+
+<form class="card form-card" method="post" action="{{ action }}" novalidate>
+  <div class="form-grid">
+    <div class="field">
+      <label for="hostname">主机名 <span class="req">*</span></label>
+      <input id="hostname" name="hostname" value="{{ values.hostname }}" maxlength="128" required placeholder="web-01">
+      <span class="hint">最长 128 字符，建议用业务名-序号</span>
+    </div>
+    <div class="field">
+      <label for="ip">IP 地址 <span class="req">*</span></label>
+      <input id="ip" name="ip" value="{{ values.ip }}" required placeholder="192.168.152.101">
+      <span class="hint">填唯一 IPv4/IPv6，重复 IP 会被拒绝</span>
+    </div>
+    <div class="field">
+      <label for="ssh_port">SSH 端口</label>
+      <input id="ssh_port" name="ssh_port" type="number" min="1" max="65535" value="{{ values.ssh_port }}">
+      <span class="hint">默认 22</span>
+    </div>
+    <div class="field">
+      <label for="username">登录用户 <span class="req">*</span></label>
+      <input id="username" name="username" value="{{ values.username }}" maxlength="64" required placeholder="devops">
+    </div>
+    <div class="field">
+      <label for="auth_type">认证方式</label>
+      <select id="auth_type" name="auth_type">
+        <option value="password" {% if values.auth_type == 'password' %}selected{% endif %}>密码</option>
+        <option value="key" {% if values.auth_type == 'key' %}selected{% endif %}>密钥</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="group_id">所属分组</label>
+      <select id="group_id" name="group_id">
+        <option value="">未分组</option>
+        {% for group in groups %}
+        <option value="{{ group.id }}" {% if values.group_id|string == group.id|string %}selected{% endif %}>{{ group.name }}</option>
+        {% endfor %}
+      </select>
+      <span class="hint">分组由管理员在 API 或后续页面维护</span>
+    </div>
+    <div class="field field-wide">
+      <label for="tags">标签</label>
+      <input id="tags" name="tags" value="{{ values.tags }}" placeholder="web, prod">
+      <span class="hint">用逗号分隔，最多 20 个，每个最长 32 字符</span>
+    </div>
+    <div class="field field-wide">
+      <label for="remark">备注</label>
+      <textarea id="remark" name="remark" rows="3" maxlength="255" placeholder="可选，最长 255 字符">{{ values.remark }}</textarea>
+    </div>
+  </div>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">保存</button>
+    <a class="btn" href="{{ '/assets/' ~ host.id if host else '/assets' }}">取消</a>
+  </div>
+  <p class="footnote">W3 不录入 SSH 密码/密钥；W4 采集功能会加密存储凭据。</p>
+</form>
+{% endblock %}

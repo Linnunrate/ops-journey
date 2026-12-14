@@ -106,3 +106,15 @@ class HostList(BaseModel):
     total: int
     page: int
     page_size: int
+
+
+class HostImportError(BaseModel):
+    row: int
+    field: str
+    message: str
+
+
+class HostImportResult(BaseModel):
+    imported: int
+    total: int
+    errors: list[HostImportError] = Field(default_factory=list)

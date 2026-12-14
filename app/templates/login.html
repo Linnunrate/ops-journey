@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}登录{% endblock %}
+{% block auth_content %}
+<div class="auth-wrap">
+  <div class="auth-brand">
+    <div class="auth-logo">运维管理平台</div>
+    <div class="auth-sub">Ops Platform v0.1 · W3</div>
+  </div>
+  <form class="auth-card" method="post" action="/login" novalidate>
+    <div class="field">
+      <label for="username">用户名</label>
+      <input id="username" name="username" value="{{ username or '' }}" autocomplete="username" autofocus required>
+    </div>
+    <div class="field">
+      <label for="password">密码</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+    </div>
+    {% if error %}
+    <div class="alert alert-error">{{ error }}</div>
+    {% endif %}
+    <button type="submit" class="btn btn-primary btn-block">登录</button>
+    <p class="auth-note">未登录返回 401，只读角色写操作返回 403。</p>
+  </form>
+  <p class="auth-foot">W3 原型 · 2026-12-14</p>
+</div>
+{% endblock %}
