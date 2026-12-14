@@ -279,3 +279,84 @@ def test_missing_host_returns_404_page(client):
     response = client.get("/assets/99999")
     assert response.status_code == 404
     assert "主机不存在" in response.text
+
+
+def test_invalid_form_values_show_chinese_errors(client, db):
+    _login_ui(client)
+    data = {
+        "hostname": "web-01",
+        "ip": "192.168.152.101",
+        "ssh_port": "abc",
+        "username": "devops",
+        "auth_type": "password",
+        "group_id": "",
+        "tags": "",
+        "remark": "",
+    }
+    bad_port = client.post("/assets/new", data=data, follow_redirects=False)
+    assert bad_port.status_code == 400
+    assert "SSH 端口必须是 1-65535 的整数" in bad_port.text
+
+    bad_group = client.post(
+        "/assets/new",
+        data={**data, "ssh_port": "22", "group_id": "abc"},
+        follow_redirects=False,
+    )
+    assert bad_group.status_code == 400
+    assert "分组 ID 不合法" in bad_group.text
+    db.expire_all()
+    assert db.scalar(select(Host.id)) is None
+
+
+def test_edit_rejects_duplicate_ip(client, db):
+    _login_ui(client)
+    first = client.post(
+        "/assets/new",
+        data={
+            "hostname": "web-01",
+            "ip": "192.168.152.101",
+            "ssh_port": "22",
+            "username": "devops",
+            "auth_type": "password",
+            "group_id": "",
+            "tags": "",
+            "remark": "",
+        },
+        follow_redirects=False,
+    )
+    second = client.post(
+        "/assets/new",
+        data={
+            "hostname": "web-02",
+            "ip": "192.168.152.102",
+            "ssh_port": "22",
+            "username": "devops",
+            "auth_type": "password",
+            "group_id": "",
+            "tags": "",
+            "remark": "",
+        },
+        follow_redirects=False,
+    )
+    assert first.status_code == 303 and second.status_code == 303
+    host2_id = int(second.headers["location"].rsplit("/", 1)[1])
+
+    response = client.post(
+        f"/assets/{host2_id}/edit",
+        data={
+            "hostname": "web-02",
+            "ip": "192.168.152.101",
+            "ssh_port": "22",
+            "username": "devops",
+            "auth_type": "password",
+            "group_id": "",
+            "tags": "",
+            "remark": "",
+        },
+        follow_redirects=False,
+    )
+    assert response.status_code == 400
+    assert "IP 已存在" in response.text
+    db.expire_all()
+    host2 = db.get(Host, host2_id)
+    assert host2.ip == "192.168.152.102"

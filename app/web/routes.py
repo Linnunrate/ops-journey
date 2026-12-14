@@ -76,9 +76,22 @@ def _parse_group_id(raw: str) -> int | None:
     raw = (raw or "").strip()
     if not raw:
         return None
-    value = int(raw)
+    try:
+        value = int(raw)
+    except ValueError:
+        raise ValueError("分组 ID 不合法") from None
     if value < 1:
-        raise ValueError
+        raise ValueError("分组 ID 不合法")
+    return value
+
+
+def _parse_ssh_port(raw: str) -> int:
+    try:
+        value = int((raw or "22").strip())
+    except (TypeError, ValueError):
+        raise ValueError("SSH 端口必须是 1-65535 的整数") from None
+    if value < 1 or value > 65535:
+        raise ValueError("SSH 端口必须是 1-65535 的整数")
     return value
 
 
@@ -320,7 +333,7 @@ def create_host_submit(
         payload = HostCreate(
             hostname=hostname.strip(),
             ip=ip.strip(),
-            ssh_port=int((ssh_port or "22").strip()),
+            ssh_port=_parse_ssh_port(ssh_port),
             username=username.strip(),
             auth_type=auth_type,
             group_id=_parse_group_id(group_id),
@@ -494,7 +507,7 @@ def edit_host_submit(
         payload = HostUpdate(
             hostname=hostname.strip(),
             ip=ip.strip(),
-            ssh_port=int((ssh_port or "22").strip()),
+            ssh_port=_parse_ssh_port(ssh_port),
             username=username.strip(),
             auth_type=auth_type,
             group_id=_parse_group_id(group_id),

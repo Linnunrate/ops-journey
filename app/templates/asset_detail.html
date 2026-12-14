@@ -15,7 +15,7 @@
   <div class="actions">
     {% if can_write %}
     <a class="btn" href="/assets/{{ host.id }}/edit">编辑</a>
-    <form method="post" action="/assets/{{ host.id }}/delete" class="inline-form" onsubmit="return confirm('确认删除 {{ host.hostname }}？此操作不可恢复。');">
+    <form method="post" action="/assets/{{ host.id }}/delete" class="inline-form" onsubmit="return confirm('确认删除这台主机？此操作不可恢复。');">
       <button class="btn btn-danger" type="submit">删除</button>
     </form>
     {% else %}
