@@ -12,3 +12,5 @@ jinja2
 pytest
 httpx
 pytest-cov
+paramiko
+cryptography
