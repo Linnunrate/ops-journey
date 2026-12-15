@@ -2,7 +2,7 @@
 
 轻量运维平台，Python 运维开发实习项目。目标是覆盖“资产管理 → 无 Agent 采集 → 巡检报告 → 告警”的最小闭环，同时练习 FastAPI、MySQL、Docker、Alembic、JWT 和 pytest。
 
-当前进度：W2 已完成并合并到 `main`（PR #1）；W3 进行中（Jinja2 资产页面 + CSV 批量导入）。
+当前进度：W1、W2、W3 已完成并合并到 `main`（PR #1、PR #2）；下一步 W4：SSH 无 Agent 采集。
 
 ## 技术栈
 
@@ -131,7 +131,7 @@ CSV 导入规则：UTF-8（支持 BOM）、首行表头、最多 100 行、最�
 
 权限在 API 层校验，前端隐藏按钮不作为安全边界。
 
-## 当前 W2 验收
+## W2 验收（已合并 PR #1）
 
 - [x] D1 FastAPI 骨架 + `/health` + `/docs`
 - [x] D2 MySQL Compose + 9 张表 + Alembic
@@ -141,7 +141,7 @@ CSV 导入规则：UTF-8（支持 BOM）、首行表头、最多 100 行、最�
 - [x] D6 pytest + README
 - [x] D7 自审、合并 PR #1
 
-## 当前 W3 验收（进行中）
+## W3 验收（已合并 PR #2）
 
 - [x] D1 登录页 + Cookie 会话 + 角色菜单隔离
 - [x] D2 资产列表：搜索/分组/状态/分页
@@ -149,11 +149,13 @@ CSV 导入规则：UTF-8（支持 BOM）、首行表头、最多 100 行、最�
 - [x] D4 CSV 导入（服务层 + API + 页面 + 错误明细）
 - [x] D5 页面联调 + 只读/未登录权限
 - [x] D6 pytest + README 更新
-- [ ] D7 自审、提交 PR
+- [x] D7 自审、提交 PR #2 并合并（`3e48154`，2026-12-15）
+
+W3 合并后在 `main` 上复跑：`34 passed`，覆盖率约 `89%`；PR #2 共 20 files / `+2076 -4`。
 
 ## 说明
 
 - `.env` 不入库；`SECRET_KEY`、数据库密码不要提交。
 - `docs/requirements.md` 是 W2 的范围基线，原型在 `docs/prototype/`。
 - 当前数据库模型按需求文档实现 9 张表；标签用 `hosts.tags` JSON 字段，暂不做独立标签表。
-- W2 已合并到 `main`（PR #1，2026-12-14）；后续从 `main` 拉新分支继续。
+- W2 已合并到 `main`（PR #1，2026-12-14）；W3 已合并（PR #2，`3e48154`，2026-12-15）；后续从 `main` 拉新分支继续。
