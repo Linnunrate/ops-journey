@@ -2,13 +2,14 @@
 
 轻量运维平台，Python 运维开发实习项目。目标是覆盖“资产管理 → 无 Agent 采集 → 巡检报告 → 告警”的最小闭环，同时练习 FastAPI、MySQL、Docker、Alembic、JWT 和 pytest。
 
-当前进度：W2 完成（D1–D7）。已完成 FastAPI 骨架、MySQL 容器、核心数据模型、JWT 登录与三种角色、资产 CRUD、分组树、标签聚合、API 测试和 W2 自审。
+当前进度：W2 已完成并合并到 `main`（PR #1）；W3 进行中（Jinja2 资产页面 + CSV 批量导入）。
 
 ## 技术栈
 
 - Python 3.11 + FastAPI + Pydantic v2
 - SQLAlchemy 2.0 + Alembic + MySQL 8.4
 - JWT（PyJWT）+ bcrypt（passlib）
+- Jinja2 服务端模板 + 自研轻量 CSS（无 CDN、无前端构建链）
 - Docker Compose（MySQL）
 - pytest + httpx + pytest-cov
 
@@ -21,6 +22,10 @@ app/
   db/              Base 与 Session
   models/          9 张核心表
   schemas/         请求与响应模型
+  services/        host_import.py CSV 原子导入
+  web/             routes.py 服务端页面路由
+  templates/       Jinja2 模板（登录、资产列表/详情/表单、导入）
+  static/          app.css
 alembic/           数据库迁移
 docs/              需求文档与项目原型
 notes/             W1 Linux/Git 学习记录
@@ -77,7 +82,7 @@ pytest -q
 pytest -q --cov=app --cov-report=term-missing
 ```
 
-当前结果：`14 passed`，覆盖率约 `93%`。
+当前结果：`34 passed`，覆盖率约 `89%`（W3 页面与 CSV 导入完成后；W2 时为 14 passed / 93%）。
 
 如果测试库密码与默认值不同，用环境变量覆盖：
 
@@ -95,12 +100,28 @@ TEST_DATABASE_URL='mysql+pymysql://ops:你的密码@127.0.0.1:3306/ops_test?char
 | GET | `/api/v1/auth/me` | 当前用户 | 登录 |
 | GET/POST | `/api/v1/auth/users` | 用户列表/创建 | admin |
 | GET/POST | `/api/v1/hosts` | 主机列表/创建 | 登录 / admin+operator |
+| POST | `/api/v1/hosts/import` | CSV 批量导入（≤100 行） | admin+operator |
 | GET/PATCH/DELETE | `/api/v1/hosts/{host_id}` | 主机详情/更新/删除 | 登录 / admin+operator |
 | GET/POST | `/api/v1/groups` | 分组树/创建 | 登录 / admin+operator |
 | GET/PATCH/DELETE | `/api/v1/groups/{group_id}` | 分组子树/更新/删除 | 登录 / admin+operator |
 | GET | `/api/v1/tags` | 标签及主机数 | 登录 |
 
 主机列表支持：`page`、`page_size`、`keyword`、`group_id`、`status`、`tag`。
+
+## Web 页面（W3）
+
+| 路径 | 说明 |
+|---|---|
+| `/login` | 登录页，写入 HttpOnly Cookie `access_token` |
+| `/assets` | 资产列表：搜索、分组/状态筛选、分页（每页 10 条） |
+| `/assets/new` | 新增主机（admin/operator） |
+| `/assets/{id}` | 资产详情、编辑/删除入口 |
+| `/assets/{id}/edit` | 编辑主机（admin/operator） |
+| `/assets/import` | CSV 导入页与导入结果/错误明细 |
+
+页面侧重资产台账闭环；SSH 采集、巡检、告警页面在 W4/W5 接入。当前登录用户通过 Cookie 识别，未登录跳转 `/login`；viewer 隐藏写按钮并由后端返回 403。
+
+CSV 导入规则：UTF-8（支持 BOM）、首行表头、最多 100 行、最大 1MB；必填 `hostname,ip,username`，可选 `ssh_port,auth_type,group,tags,remark`；任何一行有错则整批不导入，错误返回行号/字段/原因。
 
 ## 角色
 
@@ -119,6 +140,16 @@ TEST_DATABASE_URL='mysql+pymysql://ops:你的密码@127.0.0.1:3306/ops_test?char
 - [x] D5 分组树 + 标签聚合 + 非空删除保护
 - [x] D6 pytest + README
 - [x] D7 自审、合并 PR #1
+
+## 当前 W3 验收（进行中）
+
+- [x] D1 登录页 + Cookie 会话 + 角色菜单隔离
+- [x] D2 资产列表：搜索/分组/状态/分页
+- [x] D3 资产新增/编辑/删除页面 + 表单校验
+- [x] D4 CSV 导入（服务层 + API + 页面 + 错误明细）
+- [x] D5 页面联调 + 只读/未登录权限
+- [x] D6 pytest + README 更新
+- [ ] D7 自审、提交 PR
 
 ## 说明
 

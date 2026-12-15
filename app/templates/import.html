@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}导入 CSV{% endblock %}
+{% block page_title %}导入 CSV{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="crumb"><a href="/assets">资产</a> / 导入 CSV</div>
+    <h1>批量导入主机</h1>
+    <p class="muted">最多 100 行；有任何错误则整批不导入。</p>
+  </div>
+</div>
+
+<div class="import-grid">
+  <form class="card form-card" method="post" action="/assets/import" enctype="multipart/form-data">
+    <div class="field">
+      <label for="file">CSV 文件</label>
+      <input id="file" name="file" type="file" accept=".csv,text/csv" required>
+      <span class="hint">UTF-8 编码，首行为表头，最大 1MB</span>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">开始导入</button>
+      <a class="btn" href="/assets">返回列表</a>
+    </div>
+  </form>
+
+  <div class="card sample-card">
+    <h2>CSV 样例</h2>
+    <pre class="code-block">hostname,ip,ssh_port,username,auth_type,group,tags,remark
+web-01,192.168.152.101,22,devops,password,web,"web,prod",Web 服务器
+db-01,192.168.152.102,22,devops,key,db,"db,prod",数据库
+test-01,192.168.152.103,2222,devops,password,test,"test",测试机</pre>
+    <ul class="rules">
+      <li>必填列：<code>hostname</code>、<code>ip</code>、<code>username</code></li>
+      <li>可选列：<code>ssh_port</code>、<code>auth_type</code>、<code>group</code>、<code>tags</code>、<code>remark</code></li>
+      <li>文件内 IP 重复、库内 IP 重复、IP 非法、端口非法都会报错</li>
+      <li>分组不存在时自动创建；标签用 <code>,</code>、<code>;</code> 或 <code>|</code> 分隔</li>
+    </ul>
+  </div>
+</div>
+
+{% if result %}
+<div class="card result-card">
+  <h2>导入结果</h2>
+  {% if result.errors %}
+  <div class="alert alert-error">导入失败：共 {{ result.errors|length }} 条错误，0 行写入。</div>
+  <table class="table">
+    <thead><tr><th>行号</th><th>字段</th><th>原因</th></tr></thead>
+    <tbody>
+      {% for error in result.errors %}
+      <tr><td class="mono">{{ error.row }}</td><td class="mono">{{ error.field }}</td><td>{{ error.message }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="alert alert-ok">导入成功：写入 {{ result.imported }} / {{ result.total }} 行。</div>
+  {% endif %}
+  <p><a class="link" href="/assets">查看资产列表</a></p>
+</div>
+{% endif %}
+{% endblock %}

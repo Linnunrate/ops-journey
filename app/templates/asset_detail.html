@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}{{ host.hostname }}{% endblock %}
+{% block page_title %}资产详情{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="crumb"><a href="/assets">资产</a> / {{ host.hostname }}</div>
+    <h1>{{ host.hostname }}
+      {% if host.status == 'online' %}<span class="badge badge-online">在线</span>
+      {% elif host.status == 'offline' %}<span class="badge badge-offline">离线</span>
+      {% else %}<span class="badge badge-neutral">未知</span>{% endif %}
+    </h1>
+    <p class="muted mono">{{ host.ip }}:{{ host.ssh_port }} · {{ group.name if group else '未分组' }}</p>
+  </div>
+  <div class="actions">
+    {% if can_write %}
+    <a class="btn" href="/assets/{{ host.id }}/edit">编辑</a>
+    <form method="post" action="/assets/{{ host.id }}/delete" class="inline-form" onsubmit="return confirm('确认删除这台主机？此操作不可恢复。');">
+      <button class="btn btn-danger" type="submit">删除</button>
+    </form>
+    {% else %}
+    <span class="badge badge-neutral">只读角色</span>
+    {% endif %}
+  </div>
+</div>
+
+<div class="stat-grid">
+  <div class="stat-card">
+    <div class="stat-label">IP 地址</div>
+    <div class="stat-value mono">{{ host.ip }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">SSH 端口</div>
+    <div class="stat-value mono">{{ host.ssh_port }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">登录用户</div>
+    <div class="stat-value mono">{{ host.username }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">认证方式</div>
+    <div class="stat-value">{{ '密码' if host.auth_type == 'password' else '密钥' }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">所属分组</div>
+    <div class="stat-value">{{ group.name if group else '—' }}</div>
+  </div>
+</div>
+
+<div class="card detail-card">
+  <h2>资产信息</h2>
+  <dl class="kv">
+    <div><dt>主机名</dt><dd>{{ host.hostname }}</dd></div>
+    <div><dt>标签</dt><dd>{% if host.tags %}{% for tag in host.tags %}<span class="tag">{{ tag }}</span>{% endfor %}{% else %}—{% endif %}</dd></div>
+    <div><dt>状态</dt><dd>{{ {'online': '在线', 'offline': '离线'}.get(host.status, '未知') }}</dd></div>
+    <div><dt>备注</dt><dd>{{ host.remark or '—' }}</dd></div>
+    <div><dt>创建时间</dt><dd>{{ host.created_at.strftime('%Y-%m-%d %H:%M') if host.created_at else '—' }}</dd></div>
+    <div><dt>更新时间</dt><dd>{{ host.updated_at.strftime('%Y-%m-%d %H:%M') if host.updated_at else '—' }}</dd></div>
+  </dl>
+</div>
+
+<div class="card note-card">
+  <h2>采集与密码</h2>
+  <p class="muted">W3 只负责资产台账；SSH 采集在 W4 接入。SSH 密码/密钥暂不在此版本录入，W4 起加密存储。</p>
+</div>
+
+<p><a class="link" href="/assets">← 返回资产列表</a></p>
+{% endblock %}

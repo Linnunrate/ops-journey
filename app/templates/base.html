@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Ops Platform{% endblock %} · Ops Platform</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+{% if user %}
+  {% set role_label = '管理员' if user.role == 'admin' else ('运维' if user.role == 'operator' else '只读') %}
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark">O</span>
+        <span class="brand-text">OPS</span>
+      </div>
+      <nav class="nav">
+        <a class="nav-item {% if active|default('') == 'assets' %}active{% endif %}" href="/assets">资产</a>
+        <span class="nav-item disabled" title="W4 起实现">巡检</span>
+        <span class="nav-item disabled" title="W5 起实现">告警</span>
+        <span class="nav-item disabled" title="W5 起实现">审计</span>
+        <span class="nav-item disabled" title="后续版本">设置</span>
+      </nav>
+      <div class="sidebar-foot">
+        <span>W3</span>
+        <span>lightweight ops</span>
+      </div>
+    </aside>
+    <div class="main">
+      <header class="topbar">
+        <span class="topbar-title">{% block page_title %}Ops Platform{% endblock %}</span>
+        <div class="topbar-user">
+          <span class="user-chip">{{ user.username }} · {{ role_label }}</span>
+          <form method="post" action="/logout" class="inline-form">
+            <button type="submit" class="link-btn">退出</button>
+          </form>
+        </div>
+      </header>
+      <main class="content">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+{% else %}
+  <main class="auth-shell">
+    {% block auth_content %}{% endblock %}
+  </main>
+{% endif %}
+</body>
+</html>

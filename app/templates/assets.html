@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}资产列表{% endblock %}
+{% block page_title %}资产列表{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>资产列表</h1>
+    <p class="muted">共 {{ total }} 台主机 · 每页 10 条</p>
+  </div>
+  <div class="actions">
+    {% if can_write %}
+    <a class="btn" href="/assets/import">导入 CSV</a>
+    <a class="btn btn-primary" href="/assets/new">新增主机</a>
+    {% else %}
+    <span class="badge badge-neutral">只读角色</span>
+    {% endif %}
+  </div>
+</div>
+
+<form class="filters" method="get" action="/assets">
+  <input class="input filter-q" type="search" name="q" value="{{ keyword }}" placeholder="搜索主机名 / IP">
+  <select class="input" name="group_id">
+    <option value="">分组：全部</option>
+    {% for group in groups %}
+    <option value="{{ group.id }}" {% if group_id|string == group.id|string %}selected{% endif %}>{{ group.name }}</option>
+    {% endfor %}
+  </select>
+  <select class="input" name="status">
+    <option value="">状态：全部</option>
+    <option value="online" {% if status == 'online' %}selected{% endif %}>在线</option>
+    <option value="offline" {% if status == 'offline' %}selected{% endif %}>离线</option>
+    <option value="unknown" {% if status == 'unknown' %}selected{% endif %}>未知</option>
+  </select>
+  <button class="btn" type="submit">筛选</button>
+  <a class="link-btn" href="/assets">重置</a>
+</form>
+
+<div class="card table-card">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>主机名</th>
+        <th>IP</th>
+        <th>SSH 端口</th>
+        <th>分组</th>
+        <th>标签</th>
+        <th>状态</th>
+        <th>操作</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for host in hosts %}
+      <tr>
+        <td><a class="strong-link" href="/assets/{{ host.id }}">{{ host.hostname }}</a></td>
+        <td class="mono">{{ host.ip }}</td>
+        <td class="mono">{{ host.ssh_port }}</td>
+        <td>{{ group_names.get(host.group_id, '—') }}</td>
+        <td>
+          {% if host.tags %}
+            {% for tag in host.tags %}<span class="tag">{{ tag }}</span>{% endfor %}
+          {% else %}
+            <span class="muted">—</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if host.status == 'online' %}<span class="badge badge-online">在线</span>
+          {% elif host.status == 'offline' %}<span class="badge badge-offline">离线</span>
+          {% else %}<span class="badge badge-neutral">未知</span>{% endif %}
+        </td>
+        <td>
+          <a class="link" href="/assets/{{ host.id }}">详情</a>
+          {% if can_write %}<a class="link" href="/assets/{{ host.id }}/edit">编辑</a>{% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="7" class="empty">暂无资产，{% if can_write %}<a class="link" href="/assets/new">新增主机</a> 或 <a class="link" href="/assets/import">导入 CSV</a>{% else %}等待管理员录入{% endif %}。</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if pages > 1 %}
+<div class="pagination">
+  {% if page > 1 %}
+  <a class="btn btn-small" href="/assets?page={{ page - 1 }}&q={{ keyword|urlencode }}&group_id={{ group_id|urlencode }}&status={{ status|urlencode }}">上一页</a>
+  {% else %}
+  <span class="btn btn-small is-disabled">上一页</span>
+  {% endif %}
+  <span class="page-info">第 {{ page }} / {{ pages }} 页</span>
+  {% if page < pages %}
+  <a class="btn btn-small" href="/assets?page={{ page + 1 }}&q={{ keyword|urlencode }}&group_id={{ group_id|urlencode }}&status={{ status|urlencode }}">下一页</a>
+  {% else %}
+  <span class="btn btn-small is-disabled">下一页</span>
+  {% endif %}
+</div>
+{% endif %}
+
+<p class="footnote">只读角色隐藏“新增 / 导入 / 编辑 / 删除”入口；后端同样校验 403。</p>
+{% endblock %}

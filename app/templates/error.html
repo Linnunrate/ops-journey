@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}出错了{% endblock %}
+{% block auth_content %}
+<div class="error-card">
+  <div class="error-code">{{ status_code }}</div>
+  <div class="error-message">{{ message }}</div>
+  <a class="btn btn-primary" href="/login">去登录</a>
+</div>
+{% endblock %}
+{% block page_title %}出错了{% endblock %}
+{% block content %}
+<div class="error-card">
+  <div class="error-code">{{ status_code }}</div>
+  <div class="error-message">{{ message }}</div>
+  <a class="btn btn-primary" href="/assets">返回资产列表</a>
+</div>
+{% endblock %}
