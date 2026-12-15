@@ -15,6 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_role
+from app.core.crypto import encrypt_secret
 from app.db.session import get_db
 from app.models.host import Host
 from app.models.host_group import HostGroup
@@ -118,7 +119,11 @@ def create_host(
     _ensure_group_exists(db, payload.group_id)
     _ensure_ip_available(db, payload.ip)
 
-    host = Host(**payload.model_dump(), status="unknown")
+    data = payload.model_dump()
+    secret = data.pop("secret", None)
+    host = Host(**data, status="unknown")
+    if secret:
+        host.secret_encrypted = encrypt_secret(secret)
     db.add(host)
     try:
         db.commit()
@@ -183,6 +188,7 @@ def update_host(
 ) -> Host:
     host = _get_host_or_404(db, host_id)
     data = payload.model_dump(exclude_unset=True)
+    secret = data.pop("secret", None)
 
     for field in ("hostname", "ip", "ssh_port", "username", "auth_type"):
         if field in data and data[field] is None:
@@ -198,6 +204,9 @@ def update_host(
 
     for key, value in data.items():
         setattr(host, key, value)
+
+    if secret is not None:
+        host.secret_encrypted = encrypt_secret(secret) if secret else None
 
     try:
         db.commit()
