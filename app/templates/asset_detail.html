@@ -13,7 +13,11 @@
     <p class="muted mono">{{ host.ip }}:{{ host.ssh_port }} · {{ group.name if group else '未分组' }}</p>
   </div>
   <div class="actions">
+    <a class="btn" href="/metrics?host_id={{ host.id }}">查看指标</a>
     {% if can_write %}
+    <form method="post" action="/assets/{{ host.id }}/collect" class="inline-form">
+      <button class="btn btn-primary" type="submit">立即采集</button>
+    </form>
     <a class="btn" href="/assets/{{ host.id }}/edit">编辑</a>
     <form method="post" action="/assets/{{ host.id }}/delete" class="inline-form" onsubmit="return confirm('确认删除这台主机？此操作不可恢复。');">
       <button class="btn btn-danger" type="submit">删除</button>
@@ -23,6 +27,12 @@
     {% endif %}
   </div>
 </div>
+
+{% if collect_status == 'ok' %}
+<div class="alert alert-ok">采集完成，指标已更新。</div>
+{% elif collect_status == 'error' %}
+<div class="alert alert-error">采集失败：{{ host.last_error or '未知错误' }}</div>
+{% endif %}
 
 <div class="stat-grid">
   <div class="stat-card">
@@ -60,8 +70,13 @@
 </div>
 
 <div class="card note-card">
-  <h2>采集与密码</h2>
-  <p class="muted">W3 只负责资产台账；SSH 采集在 W4 接入。SSH 密码/密钥暂不在此版本录入，W4 起加密存储。</p>
+  <h2>采集状态</h2>
+  <dl class="kv">
+    <div><dt>最后采集</dt><dd>{{ host.last_collected_at.strftime('%Y-%m-%d %H:%M:%S') if host.last_collected_at else '尚未采集' }}</dd></div>
+    <div><dt>最近错误</dt><dd>{{ host.last_error or '—' }}</dd></div>
+    <div><dt>登录凭据</dt><dd>{% if host.has_secret %}已保存（不回显）{% else %}未录入{% endif %}</dd></div>
+  </dl>
+  <p class="muted">只读角色可以查看采集状态；采集按钮仅管理员/运维可见。</p>
 </div>
 
 <p><a class="link" href="/assets">← 返回资产列表</a></p>

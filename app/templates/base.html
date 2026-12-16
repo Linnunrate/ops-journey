@@ -17,13 +17,14 @@
       </div>
       <nav class="nav">
         <a class="nav-item {% if active|default('') == 'assets' %}active{% endif %}" href="/assets">资产</a>
-        <span class="nav-item disabled" title="W4 起实现">巡检</span>
+        <a class="nav-item {% if active|default('') == 'metrics' %}active{% endif %}" href="/metrics">指标</a>
+        <span class="nav-item disabled" title="W5 起实现">巡检</span>
         <span class="nav-item disabled" title="W5 起实现">告警</span>
-        <span class="nav-item disabled" title="W5 起实现">审计</span>
+        <span class="nav-item disabled" title="后续版本">审计</span>
         <span class="nav-item disabled" title="后续版本">设置</span>
       </nav>
       <div class="sidebar-foot">
-        <span>W3</span>
+        <span>W4</span>
         <span>lightweight ops</span>
       </div>
     </aside>

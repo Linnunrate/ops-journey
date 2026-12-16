@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}指标{% endblock %}
+{% block page_title %}指标{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>指标</h1>
+    <p class="muted">最近采集结果 · 指标保留 7 天</p>
+  </div>
+</div>
+
+{% if cleaned > 0 %}
+<div class="alert alert-ok">已清理 {{ cleaned }} 条过期指标。</div>
+{% endif %}
+
+{% if not hosts %}
+<div class="card">
+  <p class="empty">暂无主机，请先在资产页新增主机。</p>
+</div>
+{% else %}
+<form class="filters" method="get" action="/metrics">
+  <select class="input" name="host_id" onchange="this.form.submit()">
+    {% for h in hosts %}
+    <option value="{{ h.id }}" {% if host and h.id == host.id %}selected{% endif %}>{{ h.hostname }} ({{ h.ip }})</option>
+    {% endfor %}
+  </select>
+  <button class="btn" type="submit">查看</button>
+</form>
+
+{% if host %}
+<div class="page-head">
+  <div>
+    <div class="crumb"><a href="/assets">资产</a> / <a href="/assets/{{ host.id }}">{{ host.hostname }}</a> / 指标</div>
+    <h1>{{ host.hostname }}
+      {% if host.status == 'online' %}<span class="badge badge-online">在线</span>
+      {% elif host.status == 'offline' %}<span class="badge badge-offline">离线</span>
+      {% else %}<span class="badge badge-neutral">未知</span>{% endif %}
+    </h1>
+    <p class="muted mono">{{ host.ip }}:{{ host.ssh_port }} · 最后采集：{{ host.last_collected_at.strftime('%Y-%m-%d %H:%M:%S') if host.last_collected_at else '尚未采集' }}</p>
+  </div>
+  <div class="actions">
+    <a class="btn" href="/assets/{{ host.id }}">资产详情</a>
+    {% if can_write %}
+    <form method="post" action="/assets/{{ host.id }}/collect" class="inline-form">
+      <button class="btn btn-primary" type="submit">立即采集</button>
+    </form>
+    {% endif %}
+    {% if can_admin %}
+    <form method="post" action="/metrics/cleanup" class="inline-form" onsubmit="return confirm('确认清理 7 天前的指标？');">
+      <button class="btn btn-danger" type="submit">清理 7 天前指标</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+{% if host.last_error %}
+<div class="alert alert-error">最近错误：{{ host.last_error }}</div>
+{% endif %}
+
+<div class="stat-grid">
+  {% for m in metrics %}
+  <div class="stat-card">
+    <div class="stat-label">{{ m.label }}</div>
+    <div class="stat-value mono">
+      {% if m.value is not none %}{{ "%.2f"|format(m.value) }}{% else %}—{% endif %}
+      {% if m.unit %}<span class="muted">{{ m.unit }}</span>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card table-card">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>时间</th>
+        <th>指标</th>
+        <th>值</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td class="mono">{{ row.collected_at.strftime('%m-%d %H:%M:%S') }}</td>
+        <td>{{ metric_labels.get(row.metric, row.metric) }}</td>
+        <td class="mono">{{ "%.2f"|format(row.value) }}</td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="3" class="empty">还没有指标数据。</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}
