@@ -2,7 +2,7 @@
 
 轻量运维平台，Python 运维开发实习项目。目标是覆盖“资产管理 → 无 Agent 采集 → 巡检报告 → 告警”的最小闭环，同时练习 FastAPI、MySQL、Docker、Alembic、JWT 和 pytest。
 
-当前进度：W1–W4 已完成并合并到 `main`（PR #1–#3）；W5 已实现并通过联调，待 PR 合并（分支 `feat/w5-scheduler`）。
+当前进度：W1–W5 已完成并合并到 `main`（PR #1–#5）；下一步 W6：告警与收尾。
 
 ## 技术栈
 
@@ -148,7 +148,7 @@ CSV 导入规则：UTF-8（支持 BOM）、首行表头、最多 100 行、最�
 
 权限在 API 层校验，前端隐藏按钮不作为安全边界。
 
-## W5 进度（分支 `feat/w5-scheduler`，待 PR）
+## W5 验收（已合并 PR #5）
 
 - [x] D1 APScheduler 调度器 + `SCHEDULER_ENABLED` 开关 + `sync_jobs` 增删改同步（`Asia/Shanghai`，`CronTrigger.from_crontab`）
 - [x] D2 巡检服务：范围解析、指标采集、异常阈值判定、`inspection_reports` 状态流转、HTML 报告落盘、失败重试、任务删除清理报告文件
@@ -157,7 +157,7 @@ CSV 导入规则：UTF-8（支持 BOM）、首行表头、最多 100 行、最�
 - [x] D5 测试：`pytest -q` → **42 passed**，覆盖率约 **80%**（W5 新增 7 个测试）
 - [x] 真实 VM 联调：`local-01` 手动巡检成功（1/1，HTML 6310 bytes）；`* * * * *` 定时触发成功（report #2，`trigger=scheduled`）
 - [ ] 24h 长稳观察（W5 收尾/后续继续观察调度器与报告生成）
-- [ ] PR 创建与合并
+- [x] PR 创建与合并（PR #5；补合到 main `d4c9c30`）
 
 巡检报告默认保存到 `reports/inspection_{report_id}.html`（已加入 `.gitignore`）；任务删除时清理对应报告文件。阈值：CPU/内存 ≥85%、磁盘 ≥80%、load1 ≥2 记为异常；采集失败也计入异常。
 
@@ -214,4 +214,4 @@ W3 合并后在 `main` 上复跑：`34 passed`，覆盖率约 `89%`；PR #2 共 
 - `.env` 不入库；`SECRET_KEY`、数据库密码不要提交。
 - `docs/requirements.md` 是 W2 的范围基线，原型在 `docs/prototype/`。
 - 当前数据库模型按需求文档实现 9 张表；标签用 `hosts.tags` JSON 字段，暂不做独立标签表。
-- W2 已合并到 `main`（PR #1，2026-12-14）；W3 已合并（PR #2，`3e48154`，2026-12-15）；W4 已合并（PR #3，`aae4598`，2026-12-16）。
+- W2 已合并到 `main`（PR #1，2026-12-14）；W3 已合并（PR #2，`3e48154`，2026-12-15）；W4 已合并（PR #3，`aae4598`，2026-12-16）；W5 已合并（PR #5，补合 main `d4c9c30`，2026-12-16）。
