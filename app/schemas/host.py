@@ -58,7 +58,7 @@ class HostBase(BaseModel):
 
 
 class HostCreate(HostBase):
-    pass
+    secret: str | None = Field(default=None, max_length=4096)
 
 
 class HostUpdate(BaseModel):
@@ -72,6 +72,7 @@ class HostUpdate(BaseModel):
     group_id: int | None = Field(default=None, ge=1)
     tags: list[str] | None = Field(default=None, max_length=20)
     remark: str | None = Field(default=None, max_length=255)
+    secret: str | None = Field(default=None, max_length=4096)
 
     @field_validator("ip")
     @classmethod
@@ -97,6 +98,9 @@ class HostOut(BaseModel):
     tags: list[str] | None
     status: str
     remark: str | None
+    last_collected_at: datetime | None = None
+    last_error: str | None = None
+    has_secret: bool = False
     created_at: datetime
     updated_at: datetime
 

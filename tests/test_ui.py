@@ -360,3 +360,31 @@ def test_edit_rejects_duplicate_ip(client, db):
     db.expire_all()
     host2 = db.get(Host, host2_id)
     assert host2.ip == "192.168.152.102"
+
+def test_metrics_page_permissions(client, db):
+    host = Host(
+        hostname="metrics-01",
+        ip="10.0.0.50",
+        username="devops",
+        auth_type="key",
+        status="online",
+    )
+    db.add(host)
+    db.commit()
+    db.refresh(host)
+
+    _login_ui(client, VIEWER)
+    page = client.get(f"/metrics?host_id={host.id}")
+    assert page.status_code == 200
+    assert "metrics-01" in page.text
+    assert "立即采集" not in page.text
+    assert "清理 7 天前指标" not in page.text
+    assert client.post(f"/assets/{host.id}/collect").status_code == 403
+    assert client.post("/metrics/cleanup").status_code == 403
+
+    client.post("/logout")
+    _login_ui(client)
+    page = client.get(f"/metrics?host_id={host.id}")
+    assert page.status_code == 200
+    assert "立即采集" in page.text
+    assert "清理 7 天前指标" in page.text

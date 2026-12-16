@@ -30,6 +30,8 @@ class Host(Base):
         String(16), nullable=False, default="password", server_default=text("'password'")
     )
     secret_encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)
+    last_collected_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
     group_id: Mapped[int | None] = mapped_column(
         ForeignKey("host_groups.id", ondelete="SET NULL"), nullable=True, index=True
     )
@@ -44,3 +46,7 @@ class Host(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, server_default=func.now(), onupdate=func.now()
     )
+
+    @property
+    def has_secret(self) -> bool:
+        return bool(self.secret_encrypted)

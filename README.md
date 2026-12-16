@@ -2,7 +2,7 @@
 
 轻量运维平台，Python 运维开发实习项目。目标是覆盖“资产管理 → 无 Agent 采集 → 巡检报告 → 告警”的最小闭环，同时练习 FastAPI、MySQL、Docker、Alembic、JWT 和 pytest。
 
-当前进度：W1、W2、W3 已完成并合并到 `main`（PR #1、PR #2）；下一步 W4：SSH 无 Agent 采集。
+当前进度：W1、W2、W3 已完成并合并到 `main`（PR #1、PR #2）；W4（SSH 无 Agent 采集）D1–D5 已完成，待 W4 PR。
 
 ## 技术栈
 
@@ -22,14 +22,14 @@ app/
   db/              Base 与 Session
   models/          9 张核心表
   schemas/         请求与响应模型
-  services/        host_import.py CSV 原子导入
+  services/        host_import.py、collector.py、collect_service.py
   web/             routes.py 服务端页面路由
-  templates/       Jinja2 模板（登录、资产列表/详情/表单、导入）
+  templates/       Jinja2 模板（登录、资产、指标、导入）
   static/          app.css
 alembic/           数据库迁移
 docs/              需求文档与项目原型
 notes/             W1 Linux/Git 学习记录
-scripts/           seed_user.py 初始用户脚本
+scripts/           seed_user.py、bench_collect.py、bench_sshd.sh
 tests/             API 测试
 docker-compose.yml MySQL 服务
 ```
@@ -82,7 +82,7 @@ pytest -q
 pytest -q --cov=app --cov-report=term-missing
 ```
 
-当前结果：`34 passed`，覆盖率约 `89%`（W3 页面与 CSV 导入完成后；W2 时为 14 passed / 93%）。
+当前结果：`35 passed`（W4 D4/D5 完成后；覆盖率可运行下面的 `--cov` 命令查看）。
 
 如果测试库密码与默认值不同，用环境变量覆盖：
 
@@ -105,6 +105,10 @@ TEST_DATABASE_URL='mysql+pymysql://ops:你的密码@127.0.0.1:3306/ops_test?char
 | GET/POST | `/api/v1/groups` | 分组树/创建 | 登录 / admin+operator |
 | GET/PATCH/DELETE | `/api/v1/groups/{group_id}` | 分组子树/更新/删除 | 登录 / admin+operator |
 | GET | `/api/v1/tags` | 标签及主机数 | 登录 |
+| POST | `/api/v1/hosts/{host_id}/collect` | 单主机采集 | admin+operator |
+| POST | `/api/v1/collect` | 批量采集 | admin+operator |
+| GET | `/api/v1/hosts/{host_id}/metrics` | 最近指标 | 登录 |
+| POST | `/api/v1/metrics/cleanup` | 清理 7 天前指标 | admin+operator |
 
 主机列表支持：`page`、`page_size`、`keyword`、`group_id`、`status`、`tag`。
 
@@ -118,8 +122,9 @@ TEST_DATABASE_URL='mysql+pymysql://ops:你的密码@127.0.0.1:3306/ops_test?char
 | `/assets/{id}` | 资产详情、编辑/删除入口 |
 | `/assets/{id}/edit` | 编辑主机（admin/operator） |
 | `/assets/import` | CSV 导入页与导入结果/错误明细 |
+| `/metrics` | 指标页：6 个指标卡、最近采集记录、立即采集/清理（写操作仅 admin+operator） |
 
-页面侧重资产台账闭环；SSH 采集、巡检、告警页面在 W4/W5 接入。当前登录用户通过 Cookie 识别，未登录跳转 `/login`；viewer 隐藏写按钮并由后端返回 403。
+页面覆盖资产台账与指标采集；巡检、告警页面在 W5/W6 接入。当前登录用户通过 Cookie 识别，未登录跳转 `/login`；viewer 隐藏写按钮并由后端返回 403。
 
 CSV 导入规则：UTF-8（支持 BOM）、首行表头、最多 100 行、最大 1MB；必填 `hostname,ip,username`，可选 `ssh_port,auth_type,group,tags,remark`；任何一行有错则整批不导入，错误返回行号/字段/原因。
 
@@ -130,6 +135,30 @@ CSV 导入规则：UTF-8（支持 BOM）、首行表头、最多 100 行、最�
 - `viewer`：只读
 
 权限在 API 层校验，前端隐藏按钮不作为安全边界。
+
+## W4 验收（进行中，待 PR）
+
+- [x] D1 主机采集字段 + Fernet 凭据加密（`e814cb9`）
+- [x] D2 SSH 无 Agent 采集器（`61521c7`）
+- [x] D3 采集/指标 API + 7 天清理（`23ead08`）
+- [x] D4 指标页面 + 采集/清理按钮（`10fbcf4`）
+- [x] D5 50 台 sshd 容器采集基准：50/50 成功，耗时 5.98s，300 条指标（限制 60s）
+- [ ] W4 PR 待创建/合并
+
+### D5 基准复现
+
+```bash
+# 1) 启动 50 台 sshd 容器（172.28.0.11-60，端口 2222，密钥 ~/.ssh/ops_collector）
+bash scripts/bench_sshd.sh
+
+# 2) 自动创建/更新 bench-01..bench-50 并全量采集
+.venv/bin/python scripts/bench_collect.py
+
+# 清理容器
+docker rm -f $(docker ps -aq --filter name=bench-)
+```
+
+`bench_collect.py` 会读取 `~/.ssh/ops_collector` 私钥并加密写入 `hosts.secret_encrypted`，不会回显明文。
 
 ## W2 验收（已合并 PR #1）
 
@@ -158,4 +187,4 @@ W3 合并后在 `main` 上复跑：`34 passed`，覆盖率约 `89%`；PR #2 共 
 - `.env` 不入库；`SECRET_KEY`、数据库密码不要提交。
 - `docs/requirements.md` 是 W2 的范围基线，原型在 `docs/prototype/`。
 - 当前数据库模型按需求文档实现 9 张表；标签用 `hosts.tags` JSON 字段，暂不做独立标签表。
-- W2 已合并到 `main`（PR #1，2026-12-14）；W3 已合并（PR #2，`3e48154`，2026-12-15）；后续从 `main` 拉新分支继续。
+- W2 已合并到 `main`（PR #1，2026-12-14）；W3 已合并（PR #2，`3e48154`，2026-12-15）；W4 在 `feat/w4-ssh-collect` 上 D1–D5 已提交，待创建 PR。

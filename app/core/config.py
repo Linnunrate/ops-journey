@@ -7,6 +7,7 @@ class Settings(BaseSettings):
     debug: bool = True
     database_url: str = "mysql+pymysql://ops:ops@127.0.0.1:3306/ops?charset=utf8mb4"
     secret_key: str = "dev-only-change-me"
+    secret_keys: str = ""
     access_token_expire_minutes: int = 1440
 
     model_config = SettingsConfigDict(

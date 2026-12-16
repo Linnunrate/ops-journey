@@ -13,10 +13,12 @@ from sqlalchemy.orm import Session
 from app.core.security import create_access_token, decode_token, verify_password
 from app.db.session import get_db
 from app.models.host import Host
+from app.models.metric import Metric
 from app.models.host_group import HostGroup
 from app.models.user import User
 from app.schemas.host import HostCreate, HostImportError, HostImportResult, HostUpdate
 from app.services.host_import import import_hosts_csv
+from app.services.collect_service import collect_hosts, purge_old_metrics
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
@@ -24,6 +26,14 @@ templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 router = APIRouter(include_in_schema=False)
 COOKIE_NAME = "access_token"
 WRITE_ROLES = ("admin", "operator")
+METRIC_META = [
+    ("cpu_percent", "CPU 使用率", "%"),
+    ("mem_percent", "内存使用率", "%"),
+    ("disk_percent", "磁盘使用率", "%"),
+    ("load1", "1 分钟负载", ""),
+    ("net_rx_bps", "网络接收", "B/s"),
+    ("net_tx_bps", "网络发送", "B/s"),
+]
 
 
 def _current_user(request: Request, db: Session) -> User | None:
@@ -357,7 +367,7 @@ def create_host_submit(
             error="IP 已存在", action="/assets/new", heading="新增主机",
         )
 
-    host = Host(**payload.model_dump(), status="unknown")
+    host = Host(**payload.model_dump(exclude={"secret"}), status="unknown")
     db.add(host)
     try:
         db.commit()
@@ -441,6 +451,7 @@ def host_detail_page(host_id: int, request: Request, db: Session = Depends(get_d
             "host": host,
             "group": group,
             "can_write": _can_write(user),
+            "collect_status": request.query_params.get("collect"),
         },
     )
 
@@ -537,7 +548,7 @@ def edit_host_submit(
             heading=f"编辑主机：{host.hostname}",
         )
 
-    for key, value in payload.model_dump().items():
+    for key, value in payload.model_dump(exclude={"secret"}).items():
         setattr(host, key, value)
     try:
         db.commit()
@@ -565,3 +576,98 @@ def delete_host_submit(host_id: int, request: Request, db: Session = Depends(get
     db.delete(host)
     db.commit()
     return RedirectResponse("/assets", status_code=303)
+@router.get("/metrics", response_class=HTMLResponse)
+def metrics_page(
+    request: Request,
+    host_id: int | None = Query(None, ge=1),
+    cleaned: int = Query(0, ge=0),
+    db: Session = Depends(get_db),
+):
+    user = _current_user(request, db)
+    if user is None:
+        return _redirect_to_login()
+
+    hosts = list(db.scalars(select(Host).order_by(Host.id)))
+    host: Host | None = None
+    if host_id is not None:
+        host = db.get(Host, host_id)
+        if host is None:
+            return _error(request, user, 404, "主机不存在", active="metrics")
+    elif hosts:
+        host = hosts[0]
+
+    rows: list[Metric] = []
+    latest: dict[str, Metric] = {}
+    if host is not None:
+        rows = list(
+            db.scalars(
+                select(Metric)
+                .where(Metric.host_id == host.id)
+                .order_by(Metric.collected_at.desc(), Metric.id.desc())
+                .limit(200)
+            )
+        )
+        for row in rows:
+            latest.setdefault(row.metric, row)
+
+    metric_cards = [
+        {
+            "key": key,
+            "label": label,
+            "unit": unit,
+            "value": latest[key].value if key in latest else None,
+        }
+        for key, label, unit in METRIC_META
+    ]
+
+    return templates.TemplateResponse(
+        request,
+        "metrics.html",
+        {
+            "user": user,
+            "active": "metrics",
+            "hosts": hosts,
+            "host": host,
+            "rows": rows,
+            "metrics": metric_cards,
+            "metric_labels": {key: label for key, label, _ in METRIC_META},
+            "can_write": _can_write(user),
+            "can_admin": user.role == "admin",
+            "cleaned": cleaned,
+        },
+    )
+
+
+@router.post("/assets/{host_id}/collect")
+def collect_host_submit(host_id: int, request: Request, db: Session = Depends(get_db)):
+    user = _current_user(request, db)
+    if user is None:
+        return _redirect_to_login()
+    if not _can_write(user):
+        return _error(request, user, 403, "当前角色只读，不能采集主机")
+
+    host = db.get(Host, host_id)
+    if host is None:
+        return _error(request, user, 404, "主机不存在")
+
+    result = collect_hosts(db, [host], purge=False).results[0]
+    outcome = "ok" if result.success else "error"
+    return RedirectResponse(
+        f"/assets/{host_id}?collect={outcome}",
+        status_code=303,
+    )
+
+
+@router.post("/metrics/cleanup")
+def cleanup_metrics_submit(request: Request, db: Session = Depends(get_db)):
+    user = _current_user(request, db)
+    if user is None:
+        return _redirect_to_login()
+    if user.role != "admin":
+        return _error(request, user, 403, "只有管理员可以清理指标", active="metrics")
+
+    deleted = purge_old_metrics(db, days=7)
+    return RedirectResponse(f"/metrics?cleaned={deleted}", status_code=303)
+
+
+
