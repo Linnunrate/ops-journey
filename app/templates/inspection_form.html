@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block page_title %}巡检{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="crumb"><a href="/inspection">巡检</a> / {{ heading }}</div>
+    <h1>{{ heading }}</h1>
+    <p class="muted">cron 使用 5 段格式：分 时 日 月 周，时区 Asia/Shanghai。</p>
+  </div>
+  <div class="actions">
+    <a class="btn" href="/inspection">返回列表</a>
+  </div>
+</div>
+
+{% if error %}
+<div class="alert alert-error">{{ error }}</div>
+{% endif %}
+
+<form class="card form-card" method="post" action="{{ action }}">
+  <div class="form-grid">
+    <div class="field field-wide">
+      <label for="name">任务名称 <span class="req">*</span></label>
+      <input id="name" name="name" maxlength="128" required value="{{ values.name }}" placeholder="例如：每日巡检">
+    </div>
+
+    <div class="field">
+      <label for="schedule">cron 表达式 <span class="req">*</span></label>
+      <input id="schedule" name="schedule" class="mono" required value="{{ values.schedule }}" placeholder="*/5 * * * *">
+      <span class="hint">示例：*/5 * * * *（每 5 分钟）、0 2 * * *（每天 02:00）</span>
+    </div>
+
+    <div class="field">
+      <label for="target">巡检范围 <span class="req">*</span></label>
+      <select id="target" name="target">
+        <option value="all" {% if values.target == 'all' %}selected{% endif %}>全部主机</option>
+        {% for group in groups %}
+        <option value="group:{{ group.id }}" {% if values.target == 'group:' ~ group.id %}selected{% endif %}>分组：{{ group.name }}</option>
+        {% endfor %}
+        {% for host in hosts %}
+        <option value="host:{{ host.id }}" {% if values.target == 'host:' ~ host.id %}selected{% endif %}>主机：{{ host.hostname }} ({{ host.ip }})</option>
+        {% endfor %}
+      </select>
+      <span class="hint">没有主机时巡检会失败并提示“目标范围内没有主机”。</span>
+    </div>
+
+    <div class="field field-wide">
+      <label>巡检指标</label>
+      <div class="check-grid">
+        {% for key, label, unit in metric_meta %}
+        <label class="check-item">
+          <input type="checkbox" name="metrics" value="{{ key }}" {% if key in values.metrics %}checked{% endif %}>
+          <span>{{ label }}{% if unit %}（{{ unit }}）{% endif %}</span>
+        </label>
+        {% endfor %}
+      </div>
+      <span class="hint">不勾选时默认采集全部 6 项指标。</span>
+    </div>
+
+    <div class="field field-wide">
+      <label class="check-item">
+        <input type="checkbox" name="enabled" value="1" {% if values.enabled %}checked{% endif %}>
+        <span>创建后启用定时调度</span>
+      </label>
+      <span class="hint">停用的任务不会自动执行，但仍可手动“立即执行”。</span>
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">保存任务</button>
+    <a class="btn" href="/inspection">取消</a>
+  </div>
+</form>
+
+<p class="footnote">保存后调度器会立即同步；任务执行记录以“巡检报告”形式保存，可下载 HTML。</p>
+{% endblock %}
