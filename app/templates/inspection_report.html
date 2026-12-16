@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>巡检报告 #{{ report.get('report_id', '') }} · {{ report.get('task_name', '巡检') }}</title>
+  <style>
+    :root {
+      --navy: #0f2747;
+      --blue: #1f6feb;
+      --green: #15803d;
+      --red: #b91c1c;
+      --amber: #b45309;
+      --text: #14213d;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --bg: #f6f8fb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 24px 48px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    .report-head {
+      background: var(--navy);
+      color: #fff;
+      border-radius: 12px;
+      padding: 24px 28px;
+      margin-bottom: 18px;
+    }
+    .report-head h1 { margin: 0 0 6px; font-size: 24px; }
+    .report-head p { margin: 0; color: #c7d7ee; font-size: 13px; }
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 26px;
+      margin-top: 14px;
+      color: #dbe7f7;
+      font-size: 12.5px;
+    }
+    .meta b { color: #fff; font-weight: 600; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px 14px;
+      box-shadow: 0 1px 2px rgba(15, 39, 71, .05);
+    }
+    .stat .label { color: var(--muted); font-size: 11.5px; margin-bottom: 2px; }
+    .stat .value { font-size: 21px; font-weight: 700; }
+    .stat .value.ok { color: var(--green); }
+    .stat .value.bad { color: var(--red); }
+    .stat .value.warn { color: var(--amber); }
+    .card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 2px rgba(15, 39, 71, .05);
+    }
+    .card h2 {
+      margin: 0;
+      padding: 13px 16px;
+      font-size: 14px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--line);
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th {
+      text-align: left;
+      color: var(--muted);
+      background: #f8fafc;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+      font-weight: 600;
+    }
+    td { padding: 8px 12px; border-bottom: 1px solid #eef2f7; vertical-align: middle; white-space: nowrap; }
+    tr:last-child td { border-bottom: 0; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .muted { color: var(--muted); }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .badge.ok { background: #dcfce7; color: #15803d; }
+    .badge.bad { background: #fee2e2; color: #b91c1c; }
+    .badge.warn { background: #fef3c7; color: #b45309; }
+    .badge.muted { background: #eef2f7; color: #64748b; }
+    tr.abnormal td { background: #fffafa; }
+    td.abnormal-cell { color: var(--red); font-weight: 700; }
+    .error-box {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+    }
+    .host-reasons { white-space: normal; min-width: 220px; color: #b91c1c; }
+    .empty { text-align: center; color: var(--muted); padding: 28px 14px !important; }
+    .foot { color: var(--muted); font-size: 11.5px; text-align: right; margin-top: 10px; }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .report-head { border-radius: 0; }
+      .card, .stat { box-shadow: none; }
+    }
+    @media (max-width: 820px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+{% set report = report %}
+{% set status_labels = {'online': '在线', 'offline': '离线', 'unknown': '未知'} %}
+<div class="wrap">
+  <div class="report-head">
+    <h1>巡检报告：{{ report.get('task_name', '未命名任务') }}</h1>
+    <p>自动巡检结果 · 报告 ID #{{ report.get('report_id', '—') }} · 触发方式：{{ '定时' if report.get('trigger') == 'scheduled' else ('重试' if report.get('trigger') == 'retry' else '手动') }}{% if report.get('retry_of') %}（重试自 #{{ report.get('retry_of') }}）{% endif %}</p>
+    <div class="meta">
+      <span>巡检范围：<b>{{ report.get('target_label', '—') }}</b></span>
+      <span>开始：<b>{{ report.get('started_at', '—') }}</b></span>
+      <span>结束：<b>{{ report.get('finished_at', '—') }}</b></span>
+      <span>耗时：<b>{{ report.get('duration_ms', 0) }} ms</b></span>
+    </div>
+  </div>
+
+  {% if report.get('error') %}
+  <div class="error-box">执行失败：{{ report.get('error') }}</div>
+  {% endif %}
+
+  <div class="stats">
+    <div class="stat"><div class="label">主机总数</div><div class="value">{{ report.get('total', 0) }}</div></div>
+    <div class="stat"><div class="label">采集成功</div><div class="value ok">{{ report.get('success', 0) }}</div></div>
+    <div class="stat"><div class="label">采集失败</div><div class="value {{ 'bad' if report.get('failed', 0) else '' }}">{{ report.get('failed', 0) }}</div></div>
+    <div class="stat"><div class="label">在线</div><div class="value">{{ report.get('online', 0) }}</div></div>
+    <div class="stat"><div class="label">异常主机</div><div class="value {{ 'bad' if report.get('abnormal', 0) else '' }}">{{ report.get('abnormal', 0) }}</div></div>
+  </div>
+
+  {% if report.get('abnormal_hosts') %}
+  <div class="card">
+    <h2>异常摘要</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>主机</th><th>IP</th><th>异常原因</th></tr></thead>
+        <tbody>
+          {% for item in report.get('abnormal_hosts', []) %}
+          <tr>
+            <td><b>{{ item.get('hostname', '—') }}</b></td>
+            <td class="mono">{{ item.get('ip', '—') }}</td>
+            <td class="host-reasons">{{ item.get('reasons', [])|join('；') }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="card">
+    <h2>主机明细</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>主机</th>
+            <th>IP</th>
+            <th>状态</th>
+            {% for key, label, unit in metric_columns %}
+            <th>{{ label }}{% if unit %}（{{ unit }}）{% endif %}</th>
+            {% endfor %}
+            <th>异常原因</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for host in report.get('hosts', []) %}
+          <tr class="{{ 'abnormal' if host.get('abnormal') else '' }}">
+            <td>
+              <b>{{ host.get('hostname', '—') }}</b>
+              {% if not host.get('success') %}<span class="badge bad">采集失败</span>{% endif %}
+            </td>
+            <td class="mono">{{ host.get('ip', '—') }}</td>
+            <td>
+              {% if host.get('status') == 'online' %}<span class="badge ok">在线</span>
+              {% elif host.get('status') == 'offline' %}<span class="badge bad">离线</span>
+              {% else %}<span class="badge muted">{{ status_labels.get(host.get('status'), host.get('status', '未知')) }}</span>{% endif %}
+            </td>
+            {% for key, label, unit in metric_columns %}
+            {% set value = host.get('metrics', {}).get(key) %}
+            <td class="mono {{ 'abnormal-cell' if key in host.get('abnormal_keys', []) else '' }}">
+              {% if value is not none %}{{ "%.2f"|format(value) }}{% else %}—{% endif %}
+            </td>
+            {% endfor %}
+            <td class="host-reasons">
+              {% if host.get('reasons') %}{{ host.get('reasons')|join('；') }}{% else %}<span class="muted">—</span>{% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="{{ 4 + metric_columns|length }}" class="empty">本次报告没有主机明细。</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <p class="foot">由 ops-journey 自动生成 · 生成时间：{{ report.get('generated_at', '—') }} · 指标保留 7 天，报告 HTML 保留至任务删除</p>
+</div>
+</body>
+</html>

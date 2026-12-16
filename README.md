@@ -2,7 +2,7 @@
 
 轻量运维平台，Python 运维开发实习项目。目标是覆盖“资产管理 → 无 Agent 采集 → 巡检报告 → 告警”的最小闭环，同时练习 FastAPI、MySQL、Docker、Alembic、JWT 和 pytest。
 
-当前进度：W1、W2、W3 已完成并合并到 `main`（PR #1、PR #2）；W4（SSH 无 Agent 采集）D1–D5 已完成，待 W4 PR。
+当前进度：W1–W4 已完成并合并到 `main`（PR #1–#3）；W5 已实现并通过联调，待 PR 合并（分支 `feat/w5-scheduler`）。
 
 ## 技术栈
 
@@ -22,9 +22,9 @@ app/
   db/              Base 与 Session
   models/          9 张核心表
   schemas/         请求与响应模型
-  services/        host_import.py、collector.py、collect_service.py
+  services/        host_import.py、collector.py、collect_service.py、inspection_service.py、scheduler.py
   web/             routes.py 服务端页面路由
-  templates/       Jinja2 模板（登录、资产、指标、导入）
+  templates/       Jinja2 模板（登录、资产、指标、巡检、报告、导入）
   static/          app.css
 alembic/           数据库迁移
 docs/              需求文档与项目原型
@@ -82,7 +82,7 @@ pytest -q
 pytest -q --cov=app --cov-report=term-missing
 ```
 
-当前结果：`35 passed`（W4 D4/D5 完成后；覆盖率可运行下面的 `--cov` 命令查看）。
+当前结果：`42 passed`，覆盖率约 `80%`（W5 后；35 个 W4 测试 + 7 个 W5 测试）。
 
 如果测试库密码与默认值不同，用环境变量覆盖：
 
@@ -109,6 +109,13 @@ TEST_DATABASE_URL='mysql+pymysql://ops:你的密码@127.0.0.1:3306/ops_test?char
 | POST | `/api/v1/collect` | 批量采集 | admin+operator |
 | GET | `/api/v1/hosts/{host_id}/metrics` | 最近指标 | 登录 |
 | POST | `/api/v1/metrics/cleanup` | 清理 7 天前指标 | admin+operator |
+| GET/POST | `/api/v1/inspection/tasks` | 巡检任务列表/创建 | 登录 / admin+operator |
+| GET/PATCH/DELETE | `/api/v1/inspection/tasks/{task_id}` | 巡检任务详情/更新/删除 | 登录 / admin+operator |
+| POST | `/api/v1/inspection/tasks/{task_id}/run` | 立即执行巡检（202，后台生成报告） | admin+operator |
+| GET | `/api/v1/inspection/reports` | 巡检报告列表（支持 `task_id`） | 登录 |
+| GET | `/api/v1/inspection/reports/{report_id}` | 报告详情（含 summary） | 登录 |
+| GET | `/api/v1/inspection/reports/{report_id}/download` | 下载 HTML 报告 | 登录 |
+| POST | `/api/v1/inspection/reports/{report_id}/retry` | 重试失败报告（仅 failed） | admin+operator |
 
 主机列表支持：`page`、`page_size`、`keyword`、`group_id`、`status`、`tag`。
 
@@ -123,8 +130,13 @@ TEST_DATABASE_URL='mysql+pymysql://ops:你的密码@127.0.0.1:3306/ops_test?char
 | `/assets/{id}/edit` | 编辑主机（admin/operator） |
 | `/assets/import` | CSV 导入页与导入结果/错误明细 |
 | `/metrics` | 指标页：6 个指标卡、最近采集记录、立即采集/清理（写操作仅 admin+operator） |
+| `/inspection` | 巡检页：任务列表、报告列表、运行状态自动刷新（每 3 秒） |
+| `/inspection/tasks/new` | 新建巡检任务（cron、范围、指标、启用） |
+| `/inspection/tasks/{id}/edit` | 编辑巡检任务（admin/operator） |
+| `/inspection/reports/{id}` | 在线查看巡检报告 HTML |
+| `/inspection/reports/{id}/download` | 下载巡检报告 HTML |
 
-页面覆盖资产台账与指标采集；巡检、告警页面在 W5/W6 接入。当前登录用户通过 Cookie 识别，未登录跳转 `/login`；viewer 隐藏写按钮并由后端返回 403。
+页面覆盖资产台账、指标采集与巡检报告；告警页面在 W6 接入。当前登录用户通过 Cookie 识别，未登录跳转 `/login`；viewer 隐藏写按钮并由后端返回 403。
 
 CSV 导入规则：UTF-8（支持 BOM）、首行表头、最多 100 行、最大 1MB；必填 `hostname,ip,username`，可选 `ssh_port,auth_type,group,tags,remark`；任何一行有错则整批不导入，错误返回行号/字段/原因。
 
@@ -136,14 +148,27 @@ CSV 导入规则：UTF-8（支持 BOM）、首行表头、最多 100 行、最�
 
 权限在 API 层校验，前端隐藏按钮不作为安全边界。
 
-## W4 验收（进行中，待 PR）
+## W5 进度（分支 `feat/w5-scheduler`，待 PR）
+
+- [x] D1 APScheduler 调度器 + `SCHEDULER_ENABLED` 开关 + `sync_jobs` 增删改同步（`Asia/Shanghai`，`CronTrigger.from_crontab`）
+- [x] D2 巡检服务：范围解析、指标采集、异常阈值判定、`inspection_reports` 状态流转、HTML 报告落盘、失败重试、任务删除清理报告文件
+- [x] D3 巡检任务/报告 API（`/api/v1/inspection/tasks`、`/api/v1/inspection/reports`，401/403/404/409/422）
+- [x] D4 巡检页面：任务列表/新建/编辑/启停/立即执行，报告列表/在线查看/下载/重试；运行中每 3 秒自动刷新
+- [x] D5 测试：`pytest -q` → **42 passed**，覆盖率约 **80%**（W5 新增 7 个测试）
+- [x] 真实 VM 联调：`local-01` 手动巡检成功（1/1，HTML 6310 bytes）；`* * * * *` 定时触发成功（report #2，`trigger=scheduled`）
+- [ ] 24h 长稳观察（W5 收尾/后续继续观察调度器与报告生成）
+- [ ] PR 创建与合并
+
+巡检报告默认保存到 `reports/inspection_{report_id}.html`（已加入 `.gitignore`）；任务删除时清理对应报告文件。阈值：CPU/内存 ≥85%、磁盘 ≥80%、load1 ≥2 记为异常；采集失败也计入异常。
+
+## W4 验收（已合并 PR #3）
 
 - [x] D1 主机采集字段 + Fernet 凭据加密（`e814cb9`）
 - [x] D2 SSH 无 Agent 采集器（`61521c7`）
 - [x] D3 采集/指标 API + 7 天清理（`23ead08`）
 - [x] D4 指标页面 + 采集/清理按钮（`10fbcf4`）
 - [x] D5 50 台 sshd 容器采集基准：50/50 成功，耗时 5.98s，300 条指标（限制 60s）
-- [ ] W4 PR 待创建/合并
+- [x] W4 PR #3 已合并（`aae4598`，2026-12-16）
 
 ### D5 基准复现
 
@@ -159,6 +184,8 @@ docker rm -f $(docker ps -aq --filter name=bench-)
 ```
 
 `bench_collect.py` 会读取 `~/.ssh/ops_collector` 私钥并加密写入 `hosts.secret_encrypted`，不会回显明文。
+
+W4 合并后在 `main` 上复跑：`35 passed`；PR #3 共 20 files / `+1001 -17`。
 
 ## W2 验收（已合并 PR #1）
 
@@ -187,4 +214,4 @@ W3 合并后在 `main` 上复跑：`34 passed`，覆盖率约 `89%`；PR #2 共 
 - `.env` 不入库；`SECRET_KEY`、数据库密码不要提交。
 - `docs/requirements.md` 是 W2 的范围基线，原型在 `docs/prototype/`。
 - 当前数据库模型按需求文档实现 9 张表；标签用 `hosts.tags` JSON 字段，暂不做独立标签表。
-- W2 已合并到 `main`（PR #1，2026-12-14）；W3 已合并（PR #2，`3e48154`，2026-12-15）；W4 在 `feat/w4-ssh-collect` 上 D1–D5 已提交，待创建 PR。
+- W2 已合并到 `main`（PR #1，2026-12-14）；W3 已合并（PR #2，`3e48154`，2026-12-15）；W4 已合并（PR #3，`aae4598`，2026-12-16）。

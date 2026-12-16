@@ -14,3 +14,4 @@ httpx
 pytest-cov
 paramiko
 cryptography
+apscheduler>=3.10,<4

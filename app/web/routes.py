@@ -2,8 +2,17 @@ import math
 import re
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    File,
+    Form,
+    Query,
+    Request,
+    UploadFile,
+)
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
 from sqlalchemy import func, or_, select
@@ -11,14 +20,31 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.security import create_access_token, decode_token, verify_password
+from app.core.metrics import METRIC_LABELS, METRIC_META
 from app.db.session import get_db
 from app.models.host import Host
 from app.models.metric import Metric
 from app.models.host_group import HostGroup
+from app.models.inspection import InspectionReport, InspectionTask
 from app.models.user import User
 from app.schemas.host import HostCreate, HostImportError, HostImportResult, HostUpdate
+from app.schemas.inspection import InspectionTaskCreate, InspectionTaskUpdate
 from app.services.host_import import import_hosts_csv
 from app.services.collect_service import collect_hosts, purge_old_metrics
+from app.services.inspection_service import (
+    InspectionError,
+    create_report,
+    create_task,
+    delete_task,
+    list_reports,
+    list_tasks,
+    report_file,
+    report_out,
+    retry_report,
+    run_report,
+    update_task,
+)
+from app.services.scheduler import sync_scheduler
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
@@ -26,14 +52,15 @@ templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 router = APIRouter(include_in_schema=False)
 COOKIE_NAME = "access_token"
 WRITE_ROLES = ("admin", "operator")
-METRIC_META = [
-    ("cpu_percent", "CPU 使用率", "%"),
-    ("mem_percent", "内存使用率", "%"),
-    ("disk_percent", "磁盘使用率", "%"),
-    ("load1", "1 分钟负载", ""),
-    ("net_rx_bps", "网络接收", "B/s"),
-    ("net_tx_bps", "网络发送", "B/s"),
-]
+INSPECTION_MESSAGES = {
+    "created": "巡检任务已创建。",
+    "updated": "巡检任务已更新。",
+    "deleted": "巡检任务已删除。",
+    "ran": "巡检已提交，正在运行。",
+    "retried": "已提交重试，正在运行。",
+    "enabled": "巡检任务已启用。",
+    "disabled": "巡检任务已停用。",
+}
 
 
 def _current_user(request: Request, db: Session) -> User | None:
@@ -144,6 +171,82 @@ def _validation_message(exc: Exception) -> str:
             parts.append(f"{loc}: {message}" if loc else message)
         return "；".join(parts) or "表单校验失败"
     return str(exc)
+
+
+def _parse_target(raw: str) -> tuple[str, int | None]:
+    value = (raw or "all").strip()
+    if value == "all":
+        return "all", None
+    if ":" in value:
+        kind, target = value.split(":", 1)
+        if kind in ("group", "host"):
+            try:
+                target_id = int(target)
+            except ValueError:
+                target_id = 0
+            if target_id > 0:
+                return kind, target_id
+    raise ValueError("巡检目标不合法")
+
+
+def _target_value(task: InspectionTask) -> str:
+    if task.target_type == "all":
+        return "all"
+    return f"{task.target_type}:{task.target_id}"
+
+
+def _inspection_values(task: InspectionTask | None = None) -> dict:
+    if task is None:
+        return {
+            "name": "",
+            "target": "all",
+            "schedule": "*/5 * * * *",
+            "metrics": [key for key, _, _ in METRIC_META],
+            "enabled": True,
+        }
+    return {
+        "name": task.name,
+        "target": _target_value(task),
+        "schedule": task.schedule,
+        "metrics": task.metrics or [key for key, _, _ in METRIC_META],
+        "enabled": task.enabled,
+    }
+
+
+def _inspection_options(db: Session) -> tuple[list[HostGroup], list[Host]]:
+    groups = list(db.scalars(select(HostGroup).order_by(HostGroup.id)))
+    hosts = list(db.scalars(select(Host).order_by(Host.id)))
+    return groups, hosts
+
+
+def _inspection_form(
+    request: Request,
+    user: User,
+    *,
+    task: InspectionTask | None,
+    groups: list[HostGroup],
+    hosts: list[Host],
+    values: dict,
+    error: str | None,
+    action: str,
+    heading: str,
+):
+    return templates.TemplateResponse(
+        request,
+        "inspection_form.html",
+        {
+            "user": user,
+            "active": "inspection",
+            "task": task,
+            "groups": groups,
+            "hosts": hosts,
+            "values": values,
+            "error": error,
+            "action": action,
+            "heading": heading,
+            "metric_meta": METRIC_META,
+        },
+    )
 
 
 def _host_form(
@@ -670,4 +773,331 @@ def cleanup_metrics_submit(request: Request, db: Session = Depends(get_db)):
     return RedirectResponse(f"/metrics?cleaned={deleted}", status_code=303)
 
 
+@router.get("/inspection", response_class=HTMLResponse)
+def inspection_page(
+    request: Request,
+    task_id: int | None = Query(None, ge=1),
+    msg: str | None = Query(None, max_length=32),
+    db: Session = Depends(get_db),
+):
+    user = _current_user(request, db)
+    if user is None:
+        return _redirect_to_login()
 
+    tasks = list_tasks(db)
+    task_names = {task.id: task.name for task in tasks}
+    all_reports = list_reports(db, limit=50)
+    latest_by_task: dict[int, InspectionReport] = {}
+    for report in all_reports:
+        latest_by_task.setdefault(report.task_id, report)
+
+    reports = list_reports(db, task_id=task_id, limit=50)
+    rows = []
+    for report in reports:
+        out = report_out(report, task_name=task_names.get(report.task_id))
+        rows.append(
+            {
+                "report": report,
+                "out": out,
+                "task_name": out.task_name,
+            }
+        )
+    running = any(
+        report.status in ("pending", "running") for report in all_reports
+    )
+    return templates.TemplateResponse(
+        request,
+        "inspection.html",
+        {
+            "user": user,
+            "active": "inspection",
+            "tasks": tasks,
+            "rows": rows,
+            "latest_by_task": latest_by_task,
+            "task_filter": task_id,
+            "running": running,
+            "message": INSPECTION_MESSAGES.get(msg or ""),
+            "can_write": _can_write(user),
+            "metric_labels": METRIC_LABELS,
+        },
+    )
+
+
+@router.get("/inspection/tasks/new")
+def new_inspection_page(request: Request, db: Session = Depends(get_db)):
+    user = _current_user(request, db)
+    if user is None:
+        return _redirect_to_login()
+    if not _can_write(user):
+        return _error(request, user, 403, "当前角色只读，不能新建巡检任务", active="inspection")
+    groups, hosts = _inspection_options(db)
+    return _inspection_form(
+        request,
+        user,
+        task=None,
+        groups=groups,
+        hosts=hosts,
+        values=_inspection_values(),
+        error=None,
+        action="/inspection/tasks/new",
+        heading="新建巡检任务",
+    )
+
+
+@router.post("/inspection/tasks/new")
+def new_inspection_submit(
+    request: Request,
+    name: str = Form(default=""),
+    target: str = Form(default="all"),
+    schedule: str = Form(default="*/5 * * * *"),
+    metrics: list[str] | None = Form(default=None),
+    enabled: str = Form(default=""),
+    db: Session = Depends(get_db),
+):
+    user = _current_user(request, db)
+    if user is None:
+        return _redirect_to_login()
+    if not _can_write(user):
+        return _error(request, user, 403, "当前角色只读，不能新建巡检任务", active="inspection")
+
+    groups, hosts = _inspection_options(db)
+    values = {
+        "name": name,
+        "target": target,
+        "schedule": schedule,
+        "metrics": metrics or [],
+        "enabled": enabled == "1",
+    }
+    try:
+        target_type, target_id = _parse_target(target)
+        payload = InspectionTaskCreate(
+            name=name,
+            target_type=target_type,
+            target_id=target_id,
+            schedule=schedule,
+            metrics=metrics,
+            enabled=enabled == "1",
+        )
+        create_task(db, payload)
+    except (ValidationError, ValueError, InspectionError) as exc:
+        return _inspection_form(
+            request,
+            user,
+            task=None,
+            groups=groups,
+            hosts=hosts,
+            values=values,
+            error=_validation_message(exc),
+            action="/inspection/tasks/new",
+            heading="新建巡检任务",
+        )
+    sync_scheduler(db)
+    return RedirectResponse("/inspection?msg=created", status_code=303)
+
+
+@router.get("/inspection/tasks/{task_id}/edit")
+def edit_inspection_page(
+    task_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    user = _current_user(request, db)
+    if user is None:
+        return _redirect_to_login()
+    if not _can_write(user):
+        return _error(request, user, 403, "当前角色只读，不能编辑巡检任务", active="inspection")
+    task = db.get(InspectionTask, task_id)
+    if task is None:
+        return _error(request, user, 404, "巡检任务不存在", active="inspection")
+    groups, hosts = _inspection_options(db)
+    return _inspection_form(
+        request,
+        user,
+        task=task,
+        groups=groups,
+        hosts=hosts,
+        values=_inspection_values(task),
+        error=None,
+        action=f"/inspection/tasks/{task.id}/edit",
+        heading=f"编辑巡检任务：{task.name}",
+    )
+
+
+@router.post("/inspection/tasks/{task_id}/edit")
+def edit_inspection_submit(
+    task_id: int,
+    request: Request,
+    name: str = Form(default=""),
+    target: str = Form(default="all"),
+    schedule: str = Form(default="*/5 * * * *"),
+    metrics: list[str] | None = Form(default=None),
+    enabled: str = Form(default=""),
+    db: Session = Depends(get_db),
+):
+    user = _current_user(request, db)
+    if user is None:
+        return _redirect_to_login()
+    if not _can_write(user):
+        return _error(request, user, 403, "当前角色只读，不能编辑巡检任务", active="inspection")
+    task = db.get(InspectionTask, task_id)
+    if task is None:
+        return _error(request, user, 404, "巡检任务不存在", active="inspection")
+
+    groups, hosts = _inspection_options(db)
+    values = {
+        "name": name,
+        "target": target,
+        "schedule": schedule,
+        "metrics": metrics or [],
+        "enabled": enabled == "1",
+    }
+    try:
+        target_type, target_id = _parse_target(target)
+        payload = InspectionTaskUpdate(
+            name=name,
+            target_type=target_type,
+            target_id=target_id,
+            schedule=schedule,
+            metrics=metrics,
+            enabled=enabled == "1",
+        )
+        update_task(db, task, payload)
+    except (ValidationError, ValueError, InspectionError) as exc:
+        return _inspection_form(
+            request,
+            user,
+            task=task,
+            groups=groups,
+            hosts=hosts,
+            values=values,
+            error=_validation_message(exc),
+            action=f"/inspection/tasks/{task.id}/edit",
+            heading=f"编辑巡检任务：{task.name}",
+        )
+    sync_scheduler(db)
+    return RedirectResponse("/inspection?msg=updated", status_code=303)
+
+
+@router.post("/inspection/tasks/{task_id}/run")
+def run_inspection_submit(
+    task_id: int,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+):
+    user = _current_user(request, db)
+    if user is None:
+        return _redirect_to_login()
+    if not _can_write(user):
+        return _error(request, user, 403, "当前角色只读，不能执行巡检任务", active="inspection")
+    task = db.get(InspectionTask, task_id)
+    if task is None:
+        return _error(request, user, 404, "巡检任务不存在", active="inspection")
+    report = create_report(db, task, trigger="manual")
+    background_tasks.add_task(run_report, report.id)
+    return RedirectResponse("/inspection?msg=ran", status_code=303)
+
+
+@router.post("/inspection/tasks/{task_id}/toggle")
+def toggle_inspection_submit(
+    task_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    user = _current_user(request, db)
+    if user is None:
+        return _redirect_to_login()
+    if not _can_write(user):
+        return _error(request, user, 403, "当前角色只读，不能启停巡检任务", active="inspection")
+    task = db.get(InspectionTask, task_id)
+    if task is None:
+        return _error(request, user, 404, "巡检任务不存在", active="inspection")
+    task.enabled = not task.enabled
+    db.commit()
+    sync_scheduler(db)
+    return RedirectResponse(
+        f"/inspection?msg={'enabled' if task.enabled else 'disabled'}",
+        status_code=303,
+    )
+
+
+@router.post("/inspection/tasks/{task_id}/delete")
+def delete_inspection_submit(
+    task_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    user = _current_user(request, db)
+    if user is None:
+        return _redirect_to_login()
+    if not _can_write(user):
+        return _error(request, user, 403, "当前角色只读，不能删除巡检任务", active="inspection")
+    task = db.get(InspectionTask, task_id)
+    if task is None:
+        return _error(request, user, 404, "巡检任务不存在", active="inspection")
+    delete_task(db, task)
+    sync_scheduler(db)
+    return RedirectResponse("/inspection?msg=deleted", status_code=303)
+
+
+@router.post("/inspection/reports/{report_id}/retry")
+def retry_inspection_submit(
+    report_id: int,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+):
+    user = _current_user(request, db)
+    if user is None:
+        return _redirect_to_login()
+    if not _can_write(user):
+        return _error(request, user, 403, "当前角色只读，不能重试巡检", active="inspection")
+    report = db.get(InspectionReport, report_id)
+    if report is None:
+        return _error(request, user, 404, "巡检报告不存在", active="inspection")
+    try:
+        retry = retry_report(db, report_id)
+    except InspectionError as exc:
+        return _error(request, user, 400, str(exc), active="inspection")
+    background_tasks.add_task(run_report, retry.id)
+    return RedirectResponse("/inspection?msg=retried", status_code=303)
+
+
+@router.get("/inspection/reports/{report_id}")
+def inspection_report_page(
+    report_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    user = _current_user(request, db)
+    if user is None:
+        return _redirect_to_login()
+    report = db.get(InspectionReport, report_id)
+    if report is None:
+        return _error(request, user, 404, "巡检报告不存在", active="inspection")
+    path = report_file(report)
+    if path is None:
+        return _error(request, user, 404, "巡检报告文件不存在", active="inspection")
+    return HTMLResponse(path.read_text(encoding="utf-8"))
+
+
+@router.get("/inspection/reports/{report_id}/download")
+def download_inspection_report(
+    report_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    user = _current_user(request, db)
+    if user is None:
+        return _redirect_to_login()
+    report = db.get(InspectionReport, report_id)
+    if report is None:
+        return _error(request, user, 404, "巡检报告不存在", active="inspection")
+    path = report_file(report)
+    if path is None:
+        return _error(request, user, 404, "巡检报告文件不存在", active="inspection")
+    return FileResponse(
+        path,
+        media_type="text/html",
+        filename=f"inspection-report-{report.id}.html",
+    )
