@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     secret_key: str = "dev-only-change-me"
     secret_keys: str = ""
     access_token_expire_minutes: int = 1440
+    scheduler_enabled: bool = True
 
     model_config = SettingsConfigDict(
         env_file=".env",

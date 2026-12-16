@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -9,10 +10,25 @@ from app.web.routes import router as web_router
 
 BASE_DIR = Path(__file__).resolve().parent
 
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    if settings.scheduler_enabled:
+        from app.services.scheduler import start_scheduler, stop_scheduler
+
+        start_scheduler()
+    yield
+    if settings.scheduler_enabled:
+        from app.services.scheduler import stop_scheduler
+
+        stop_scheduler()
+
+
 app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
     debug=settings.debug,
+    lifespan=lifespan,
 )
 app.include_router(api_router, prefix="/api/v1")
 app.include_router(web_router)

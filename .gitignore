@@ -9,3 +9,4 @@ htmlcov/
 *.sqlite3
 mysql_data/
 *.log
+reports/
