@@ -5,6 +5,8 @@ os.environ["DATABASE_URL"] = os.getenv(
     "mysql+pymysql://ops:ops_dev_pw@127.0.0.1:3306/ops_test?charset=utf8mb4",
 )
 os.environ["SCHEDULER_ENABLED"] = "false"
+os.environ["DINGTALK_WEBHOOK"] = ""
+os.environ["WECOM_WEBHOOK"] = ""
 
 import pytest
 from fastapi.testclient import TestClient

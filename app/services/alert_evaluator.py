@@ -12,6 +12,10 @@ from sqlalchemy.orm import Session
 from app.models.alert import AlertEvent, AlertRule
 from app.models.host import Host
 from app.models.metric import Metric
+from app.services.notification_service import (
+    notify_alert_event,
+    notify_recovery_event,
+)
 
 ACTIVE_STATUSES = ("pending", "acknowledged")
 COMPARATORS = {
@@ -48,14 +52,9 @@ def evaluate_rules(
     *,
     now: datetime | None = None,
     commit: bool = True,
+    notify: bool = True,
 ) -> AlertEvaluationResult:
-    """Evaluate all enabled rules against each host's latest N samples.
-
-    - 连续 N 次都满足比较条件才触发。
-    - 同一规则 + 主机，在 silence_minutes 内不重复产生事件。
-    - 最新一次不满足条件时，把未确认/已确认事件标记为 resolved。
-    - 样本数量不足 N 时，不触发也不恢复。
-    """
+    """Evaluate all enabled rules against each host's latest N samples."""
     now = now or datetime.now()
     rules = list(
         db.scalars(
@@ -66,6 +65,8 @@ def evaluate_rules(
     )
     hosts = list(db.scalars(select(Host).order_by(Host.id)))
     result = AlertEvaluationResult(enabled_rules=len(rules))
+    fired_events: list[tuple[AlertEvent, AlertRule, Host]] = []
+    resolved_events: list[tuple[AlertEvent, AlertRule, Host]] = []
 
     for rule in rules:
         comparator = COMPARATORS.get(rule.operator)
@@ -102,22 +103,35 @@ def evaluate_rules(
                         result.skipped += 1
                         continue
 
-                db.add(
-                    AlertEvent(
-                        rule_id=rule.id,
-                        host_id=host.id,
-                        metric=rule.metric,
-                        value=samples[0].value,
-                        status="pending",
-                        triggered_at=now,
-                    )
+                event = AlertEvent(
+                    rule_id=rule.id,
+                    host_id=host.id,
+                    metric=rule.metric,
+                    value=samples[0].value,
+                    status="pending",
+                    triggered_at=now,
                 )
+                db.add(event)
+                fired_events.append((event, rule, host))
                 result.fired += 1
             else:
                 if last_event is not None and last_event.status in ACTIVE_STATUSES:
                     last_event.status = "resolved"
+                    resolved_events.append((last_event, rule, host))
                     result.resolved += 1
 
     if commit:
         db.commit()
+        if notify:
+            for event, rule, host in fired_events:
+                try:
+                    notify_alert_event(event, rule, host)
+                except Exception:
+                    # 通知失败不影响告警事件落库。
+                    continue
+            for event, rule, host in resolved_events:
+                try:
+                    notify_recovery_event(event, rule, host)
+                except Exception:
+                    continue
     return result
