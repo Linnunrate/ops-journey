@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block page_title %}告警{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="crumb"><a href="/alerts">告警中心</a> / {{ heading }}</div>
+    <h1>{{ heading }}</h1>
+    <p class="muted">阈值 + 持续次数触发事件；同一规则 5 分钟内只触发一条未恢复事件。</p>
+  </div>
+  <div class="actions">
+    <a class="btn" href="/alerts">返回告警中心</a>
+  </div>
+</div>
+
+{% if error %}
+<div class="alert alert-error">{{ error }}</div>
+{% endif %}
+
+<form class="card form-card" method="post" action="{{ action }}">
+  <div class="form-grid">
+    <div class="field field-wide">
+      <label for="name">规则名称 <span class="req">*</span></label>
+      <input id="name" name="name" maxlength="128" required value="{{ values.name }}" placeholder="例如：CPU 使用率过高">
+    </div>
+
+    <div class="field">
+      <label for="metric">指标 <span class="req">*</span></label>
+      <select id="metric" name="metric">
+        {% for key, label, unit in metric_meta %}
+        <option value="{{ key }}" {% if values.metric == key %}selected{% endif %}>{{ label }}{% if unit %}（{{ unit }}）{% endif %}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="operator">比较符 <span class="req">*</span></label>
+      <select id="operator" name="operator">
+        {% for op in operators %}
+        <option value="{{ op }}" {% if values.operator == op %}selected{% endif %}>{{ op }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="threshold">阈值 <span class="req">*</span></label>
+      <input id="threshold" name="threshold" type="number" step="0.01" min="0" required value="{{ values.threshold }}">
+    </div>
+
+    <div class="field">
+      <label for="duration">持续次数 <span class="req">*</span></label>
+      <input id="duration" name="duration" type="number" min="1" max="60" required value="{{ values.duration }}">
+      <span class="hint">连续 N 次评估都满足才触发，1–60。</span>
+    </div>
+
+    <div class="field">
+      <label for="severity">级别 <span class="req">*</span></label>
+      <select id="severity" name="severity">
+        {% for level in severities %}
+        <option value="{{ level }}" {% if values.severity == level %}selected{% endif %}>{{ level }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="silence_minutes">静默时间（分钟）<span class="req">*</span></label>
+      <input id="silence_minutes" name="silence_minutes" type="number" min="0" max="1440" required value="{{ values.silence_minutes }}">
+      <span class="hint">0–1440；0 表示不静默。</span>
+    </div>
+
+    <div class="field field-wide">
+      <label>通知渠道</label>
+      <div class="check-grid">
+        {% for key, label in channels %}
+        <label class="check-item">
+          <input type="checkbox" name="channels" value="{{ key }}" {% if key in values.channels %}checked{% endif %}>
+          <span>{{ label }}</span>
+        </label>
+        {% endfor %}
+      </div>
+      <span class="hint">未勾选时默认钉钉；Webhook 未配置时事件仍会落库，只是不外发。</span>
+    </div>
+
+    <div class="field field-wide">
+      <label class="check-item">
+        <input type="checkbox" name="enabled" value="1" {% if values.enabled %}checked{% endif %}>
+        <span>启用规则</span>
+      </label>
+      <span class="hint">只有启用的规则会被每分钟评估任务检查。</span>
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">保存规则</button>
+    <a class="btn" href="/alerts">取消</a>
+  </div>
+</form>
+
+<p class="footnote">规则保存后，评估器会在下一个整分钟周期内生效；已触发的事件不受规则修改影响。</p>
+{% endblock %}
