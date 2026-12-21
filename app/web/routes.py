@@ -29,6 +29,7 @@ from app.models.inspection import InspectionReport, InspectionTask
 from app.models.user import User
 from app.schemas.host import HostCreate, HostImportError, HostImportResult, HostUpdate
 from app.schemas.inspection import InspectionTaskCreate, InspectionTaskUpdate
+from app.services.audit_service import client_ip, record_audit
 from app.services.host_import import import_hosts_csv
 from app.services.collect_service import collect_hosts, purge_old_metrics
 from app.services.inspection_service import (
@@ -307,13 +308,32 @@ def login_submit(
         or not user.is_active
         or not verify_password(password, user.password_hash)
     ):
+        record_audit(
+            db,
+            user=user,
+            action="auth.login_failed",
+            resource_type="auth",
+            resource_id=user.id if user is not None else None,
+            detail={"username": clean_username, "method": "web", "reason": "invalid_credentials"},
+            ip=client_ip(request),
+            result="failure",
+        )
         return templates.TemplateResponse(
             request,
             "login.html",
             {"error": "用户名或密码错误", "username": clean_username},
             status_code=401,
         )
-
+    record_audit(
+        db,
+        user=user,
+        action="auth.login",
+        resource_type="auth",
+        resource_id=user.id,
+        detail={"username": user.username, "method": "web"},
+        ip=client_ip(request),
+        result="success",
+    )
     token, expires_in = create_access_token(str(user.id), user.role)
     response = RedirectResponse("/assets", status_code=303)
     response.set_cookie(

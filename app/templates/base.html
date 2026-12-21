@@ -1,4 +1,4 @@
-aU*<!doctype html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
@@ -20,7 +20,11 @@ aU*<!doctype html>
         <a class="nav-item {% if active|default('') == 'metrics' %}active{% endif %}" href="/metrics">指标</a>
         <a class="nav-item {% if active|default('') == 'inspection' %}active{% endif %}" href="/inspection">巡检</a>
         <a class="nav-item {% if active|default('') == 'alerts' %}active{% endif %}" href="/alerts">告警</a>
-        <span class="nav-item disabled" title="后续版本">审计</span>
+        {% if user.role in ('admin', 'operator') %}
+        <a class="nav-item {% if active|default('') == 'audit' %}active{% endif %}" href="/audit">审计</a>
+        {% else %}
+        <span class="nav-item disabled" title="管理员/运维可见">审计</span>
+        {% endif %}
         <span class="nav-item disabled" title="后续版本">设置</span>
       </nav>
       <div class="sidebar-foot">
