@@ -230,7 +230,7 @@ W3 合并后在 `main` 上复跑：`34 passed`，覆盖率约 `89%`；PR #2 共 
 
 当前验证：
 
-- `pytest -q`：94 passed
+- `pytest -q`：94 passed（main 复跑）
 - GitHub Actions CI：通过（2m32s）
 - Docker Compose：`ops-app` / `ops-mysql` 均 healthy
 - 50 台 bench 主机：50/50 成功，5.98s，300 条指标
