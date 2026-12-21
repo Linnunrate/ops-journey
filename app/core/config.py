@@ -9,6 +9,9 @@ class Settings(BaseSettings):
     secret_key: str = "dev-only-change-me"
     secret_keys: str = ""
     access_token_expire_minutes: int = 1440
+    dingtalk_webhook: str = ""
+    wecom_webhook: str = ""
+    webhook_timeout_seconds: float = 10.0
     scheduler_enabled: bool = True
 
     model_config = SettingsConfigDict(

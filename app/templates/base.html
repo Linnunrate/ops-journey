@@ -19,12 +19,16 @@
         <a class="nav-item {% if active|default('') == 'assets' %}active{% endif %}" href="/assets">资产</a>
         <a class="nav-item {% if active|default('') == 'metrics' %}active{% endif %}" href="/metrics">指标</a>
         <a class="nav-item {% if active|default('') == 'inspection' %}active{% endif %}" href="/inspection">巡检</a>
-        <span class="nav-item disabled" title="W5 起实现">告警</span>
-        <span class="nav-item disabled" title="后续版本">审计</span>
+        <a class="nav-item {% if active|default('') == 'alerts' %}active{% endif %}" href="/alerts">告警</a>
+        {% if user.role in ('admin', 'operator') %}
+        <a class="nav-item {% if active|default('') == 'audit' %}active{% endif %}" href="/audit">审计</a>
+        {% else %}
+        <span class="nav-item disabled" title="管理员/运维可见">审计</span>
+        {% endif %}
         <span class="nav-item disabled" title="后续版本">设置</span>
       </nav>
       <div class="sidebar-foot">
-        <span>W5</span>
+        <span>W6</span>
         <span>lightweight ops</span>
       </div>
     </aside>

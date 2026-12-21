@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+{% block title %}告警中心{% endblock %}
+{% block page_title %}告警中心{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>告警中心
+      {% if not can_write %}<span class="badge badge-neutral">只读角色</span>{% endif %}
+    </h1>
+    <p class="muted">规则 → 每分钟评估 → 未确认/已确认 → 恢复</p>
+  </div>
+  {% if can_write %}
+  <div class="actions">
+    <a class="btn btn-primary" href="/alerts/rules/new">新建规则</a>
+  </div>
+  {% endif %}
+</div>
+
+{% if message %}
+<div class="alert alert-ok">{{ message }}</div>
+{% endif %}
+
+{% if not notification_configured %}
+<div class="alert alert-info">
+  当前未配置钉钉/企微 Webhook：告警事件会正常落库并显示在下方，但不会外发通知。配置后重启服务即可生效。
+</div>
+{% endif %}
+
+<div class="stat-grid">
+  <div class="stat-card">
+    <div class="stat-label">未确认</div>
+    <div class="stat-value">{{ counts.pending }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">已确认</div>
+    <div class="stat-value">{{ counts.acknowledged }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">已恢复</div>
+    <div class="stat-value">{{ counts.resolved }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">规则数</div>
+    <div class="stat-value">{{ rules|length }}</div>
+  </div>
+</div>
+
+<div class="card table-card">
+  <div class="card-head">
+    <h2>告警事件</h2>
+    <span class="muted">最近 100 条</span>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>时间</th>
+          <th>主机</th>
+          <th>规则</th>
+          <th>指标 / 当前值</th>
+          <th>级别</th>
+          <th>状态</th>
+          <th>确认人</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        {% set event = row.event %}
+        {% set rule = row.rule %}
+        {% set host = row.host %}
+        <tr>
+          <td class="mono">{{ event.triggered_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+          <td>
+            {% if host %}
+            <a href="/assets/{{ host.id }}">{{ host.hostname }}</a>
+            <div class="muted mono">{{ host.ip }}</div>
+            {% else %}
+            <span class="muted">主机 #{{ event.host_id }}</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if rule %}
+            {{ rule.name }}
+            <div class="muted">{{ metric_labels.get(rule.metric, rule.metric) }} {{ rule.operator }} {{ "%g"|format(rule.threshold) }}</div>
+            {% else %}
+            <span class="muted">规则 #{{ event.rule_id }}</span>
+            {% endif %}
+          </td>
+          <td class="mono">
+            {{ metric_labels.get(event.metric, event.metric) }}
+            <div class="muted">{{ "%.2f"|format(event.value) }}</div>
+          </td>
+          <td>
+            {% if rule %}
+            <span class="badge {% if rule.severity == 'P1' %}badge-failed{% elif rule.severity == 'P2' %}badge-pending{% else %}badge-neutral{% endif %}">{{ rule.severity }}</span>
+            {% else %}
+            <span class="badge badge-neutral">—</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if event.status == 'pending' %}
+            <span class="badge badge-failed">未确认</span>
+            {% elif event.status == 'acknowledged' %}
+            <span class="badge badge-pending">已确认</span>
+            {% elif event.status == 'resolved' %}
+            <span class="badge badge-success">已恢复</span>
+            {% else %}
+            <span class="badge badge-neutral">{{ event.status }}</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if row.acker %}
+            {{ row.acker.username }}
+            <div class="muted mono">{{ event.acknowledged_at.strftime('%m-%d %H:%M') if event.acknowledged_at else '' }}</div>
+            {% else %}
+            <span class="muted">—</span>
+            {% endif %}
+          </td>
+          <td class="actions-cell">
+            {% if can_write and event.status == 'pending' %}
+            <form method="post" action="/alerts/events/{{ event.id }}/ack" class="inline-form">
+              <button class="btn btn-primary" type="submit">确认告警</button>
+            </form>
+            {% elif event.status == 'acknowledged' %}
+            <span class="muted">已确认</span>
+            {% elif event.status == 'resolved' %}
+            <span class="muted">已恢复</span>
+            {% else %}
+            <span class="muted">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8" class="empty">暂无告警事件。规则触发后会显示在这里。</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<form class="filters" method="get" action="/alerts">
+  <select class="input" name="status">
+    <option value="">全部状态</option>
+    <option value="pending" {% if selected_status == 'pending' %}selected{% endif %}>未确认</option>
+    <option value="acknowledged" {% if selected_status == 'acknowledged' %}selected{% endif %}>已确认</option>
+    <option value="resolved" {% if selected_status == 'resolved' %}selected{% endif %}>已恢复</option>
+  </select>
+  <select class="input" name="severity">
+    <option value="">全部级别</option>
+    {% for level in ['P1', 'P2', 'P3'] %}
+    <option value="{{ level }}" {% if selected_severity == level %}selected{% endif %}>{{ level }}</option>
+    {% endfor %}
+  </select>
+  <select class="input" name="rule_id">
+    <option value="">全部规则</option>
+    {% for rule in rules %}
+    <option value="{{ rule.id }}" {% if selected_rule == rule.id %}selected{% endif %}>{{ rule.name }}</option>
+    {% endfor %}
+  </select>
+  <button class="btn" type="submit">筛选</button>
+  <a class="btn" href="/alerts">重置</a>
+</form>
+
+<div class="card table-card">
+  <div class="card-head">
+    <h2>告警规则</h2>
+    <span class="muted">阈值 + 持续 N 次触发；恢复后自动关闭</span>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>名称</th>
+          <th>条件</th>
+          <th>持续</th>
+          <th>级别</th>
+          <th>静默</th>
+          <th>通知渠道</th>
+          <th>状态</th>
+          {% if can_write %}<th>操作</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for rule in rules %}
+        <tr>
+          <td><b>{{ rule.name }}</b></td>
+          <td>{{ metric_labels.get(rule.metric, rule.metric) }} {{ rule.operator }} {{ "%g"|format(rule.threshold) }}</td>
+          <td class="mono">{{ rule.duration }} 次</td>
+          <td>
+            <span class="badge {% if rule.severity == 'P1' %}badge-failed{% elif rule.severity == 'P2' %}badge-pending{% else %}badge-neutral{% endif %}">{{ rule.severity }}</span>
+          </td>
+          <td class="mono">{{ rule.silence_minutes }} 分钟</td>
+          <td>
+            {% for channel in rule.channels or [] %}
+            <span class="badge badge-neutral">{% if channel == 'dingtalk' %}钉钉{% elif channel == 'wecom' %}企微{% else %}{{ channel }}{% endif %}</span>
+            {% else %}
+            <span class="muted">—</span>
+            {% endfor %}
+          </td>
+          <td>
+            {% if rule.enabled %}
+            <span class="badge badge-success">启用</span>
+            {% else %}
+            <span class="badge badge-neutral">停用</span>
+            {% endif %}
+          </td>
+          {% if can_write %}
+          <td class="actions-cell">
+            <a class="btn" href="/alerts/rules/{{ rule.id }}/edit">编辑</a>
+            <form method="post" action="/alerts/rules/{{ rule.id }}/toggle" class="inline-form">
+              <button class="btn" type="submit">{{ '停用' if rule.enabled else '启用' }}</button>
+            </form>
+            <form method="post" action="/alerts/rules/{{ rule.id }}/delete" class="inline-form" onsubmit="return confirm('确认删除该规则？已有事件不会被删除。');">
+              <button class="btn btn-danger" type="submit">删除</button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="{{ 8 if can_write else 7 }}" class="empty">还没有告警规则。</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<p class="footnote">
+  评估任务每分钟运行一次；连续 N 次满足条件才触发，同一规则在静默窗口内不重复产生未恢复事件。确认和恢复只改变事件状态，不删除规则。
+</p>
+{% endblock %}
