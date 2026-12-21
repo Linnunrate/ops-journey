@@ -227,6 +227,7 @@ W3 合并后在 `main` 上复跑：`34 passed`，覆盖率约 `89%`；PR #2 共 
 - [x] D6b GitHub Actions CI + 架构文档 + 测试库密码说明（`80e8190`、`b551f60`）
 - [ ] D6 演示材料 / 3 分钟视频
 - [ ] D7 自审、PR、合并
+
 当前验证：
 
 - `pytest -q`：94 passed
