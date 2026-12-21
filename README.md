@@ -2,7 +2,7 @@
 
 轻量运维平台，Python 运维开发实习项目。目标是覆盖“资产管理 → 无 Agent 采集 → 巡检报告 → 告警”的最小闭环，同时练习 FastAPI、MySQL、Docker、Alembic、JWT 和 pytest。
 
-当前进度：W1–W5 已完成并合并到 `main`（PR #1–#5）；下一步 W6：告警与收尾。
+当前进度：W1–W5 已完成并合并到 `main`（PR #1–#5）；W6 已在 `feat/w6-alerts` 完成告警、审计、Docker/CI/文档，待 PR 合并。
 
 ## 技术栈
 
@@ -136,7 +136,7 @@ TEST_DATABASE_URL='mysql+pymysql://ops:你的密码@127.0.0.1:3306/ops_test?char
 | `/inspection/reports/{id}` | 在线查看巡检报告 HTML |
 | `/inspection/reports/{id}/download` | 下载巡检报告 HTML |
 
-页面覆盖资产台账、指标采集与巡检报告；告警页面在 W6 接入。当前登录用户通过 Cookie 识别，未登录跳转 `/login`；viewer 隐藏写按钮并由后端返回 403。
+页面覆盖资产台账、指标采集、巡检报告、告警与审计；当前登录用户通过 Cookie 识别，未登录跳转 `/login`；viewer 隐藏写按钮并由后端返回 403。
 
 CSV 导入规则：UTF-8（支持 BOM）、首行表头、最多 100 行、最大 1MB；必填 `hostname,ip,username`，可选 `ssh_port,auth_type,group,tags,remark`；任何一行有错则整批不导入，错误返回行号/字段/原因。
 
@@ -215,3 +215,25 @@ W3 合并后在 `main` 上复跑：`34 passed`，覆盖率约 `89%`；PR #2 共 
 - `docs/requirements.md` 是 W2 的范围基线，原型在 `docs/prototype/`。
 - 当前数据库模型按需求文档实现 9 张表；标签用 `hosts.tags` JSON 字段，暂不做独立标签表。
 - W2 已合并到 `main`（PR #1，2026-12-14）；W3 已合并（PR #2，`3e48154`，2026-12-15）；W4 已合并（PR #3，`aae4598`，2026-12-16）；W5 已合并（PR #5，补合 main `d4c9c30`，2026-12-16）。
+
+## W6 验收（feat/w6-alerts，待合并）
+
+- [x] D1 告警规则 CRUD + 校验（`75fd3f1`）
+- [x] D2 告警评估器 + 每分钟调度（`02df3b2`）
+- [x] D3 告警事件 API + 恢复 + 多通道通知（`38ab3bc`、`2b26467`）
+- [x] D4 告警中心页面 + 确认告警（`d306679`）
+- [x] D5 审计日志：服务/API/中间件/登录审计/`/audit` 页面（`af5116e`）
+- [x] D6a Docker Compose app + `.dockerignore`（`192c4cb`、`71cbf20`）
+- [x] D6b GitHub Actions CI + 架构文档 + 测试库密码说明（`80e8190`、`b551f60`）
+- [ ] D6 演示材料 / 3 分钟视频
+- [ ] D7 自审、PR、合并
+当前验证：
+
+- `pytest -q`：94 passed
+- GitHub Actions CI：通过（2m32s）
+- Docker Compose：`ops-app` / `ops-mysql` 均 healthy
+- 50 台 bench 主机：50/50 成功，5.98s，300 条指标
+- 告警：规则 → 评估器 → 事件 → 确认/恢复 + 钉钉/企微 Webhook
+- 审计：登录、资产变更、巡检执行、告警操作可查
+
+架构说明见 `docs/architecture.md`。
