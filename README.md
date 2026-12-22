@@ -2,7 +2,7 @@
 
 轻量运维平台，Python 运维开发实习项目。目标是覆盖“资产管理 → 无 Agent 采集 → 巡检报告 → 告警”的最小闭环，同时练习 FastAPI、MySQL、Docker、Alembic、JWT 和 pytest。
 
-当前进度：W1–W6 已完成并合并到 `main`（PR #1–#6）；W7 已在 `feat/w7-k8s` 完成 K8s 部署与自愈演练，待 PR 合并；W6 演示视频已录制。
+当前进度：W1–W7 已完成并合并到 `main`（PR #1–#7）；下一步 W8：K8s 调度/存储/网络与排障。
 
 ## 技术栈
 
@@ -215,7 +215,7 @@ W3 合并后在 `main` 上复跑：`34 passed`，覆盖率约 `89%`；PR #2 共 
 - `.env` 不入库；`SECRET_KEY`、数据库密码不要提交。
 - `docs/requirements.md` 是 W2 的范围基线，原型在 `docs/prototype/`。
 - 当前数据库模型按需求文档实现 9 张表；标签用 `hosts.tags` JSON 字段，暂不做独立标签表。
-- W2 已合并到 `main`（PR #1，2026-12-14）；W3 已合并（PR #2，`3e48154`，2026-12-15）；W4 已合并（PR #3，`aae4598`，2026-12-16）；W5 已合并（PR #5，补合 main `d4c9c30`，2026-12-16）；W6 已合并（PR #6，`577641c`，2026-12-21）。
+- W2 已合并到 `main`（PR #1，2026-12-14）；W3 已合并（PR #2，`3e48154`，2026-12-15）；W4 已合并（PR #3，`aae4598`，2026-12-16）；W5 已合并（PR #5，补合 main `d4c9c30`，2026-12-16）；W6 已合并（PR #6，`577641c`，2026-12-21）；W7 已合并（PR #7，`2cdac05`，2026-12-22）。
 
 ## W6 验收（已合并 PR #6）
 
@@ -240,7 +240,7 @@ W3 合并后在 `main` 上复跑：`34 passed`，覆盖率约 `89%`；PR #2 共 
 
 架构说明见 `docs/architecture.md`。
 
-## W7 验收（feat/w7-k8s，待合并）
+## W7 验收（已合并 PR #7）
 
 - [x] D1 kind 集群：1 control-plane + 2 workers，K8s v1.32.2，3/3 Ready
 - [x] D2 nginx Deployment/NodePort：3/3 Running，NodePort 30080 返回 200（`27a8515`）
@@ -248,7 +248,7 @@ W3 合并后在 `main` 上复跑：`34 passed`，覆盖率约 `89%`；PR #2 共 
 - [x] D4 MySQL + ops-journey app：PVC 5Gi Bound，ops-app 1/1 Running，alembic/seed/登录成功（`e13d0c7`、`fb4e8b9`）
 - [x] D5 自愈与排障：删 Pod 自动重建、rollout restart、扩缩容、endpoints 更新（`a31a4ca`）
 - [x] D6 W7 笔记与 README
-- [ ] D7 PR 合并
+- [x] D7 PR 合并（`2cdac05`，2026-12-22）
 
 W7 验证记录：
 
