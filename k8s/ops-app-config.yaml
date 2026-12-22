@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ops-app-config
+data:
+  APP_NAME: "Ops Platform"
+  APP_VERSION: "0.1.0"
+  DEBUG: "false"
+  SCHEDULER_ENABLED: "true"
+
