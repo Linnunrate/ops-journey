@@ -2,7 +2,7 @@
 
 轻量运维平台，Python 运维开发实习项目。目标是覆盖“资产管理 → 无 Agent 采集 → 巡检报告 → 告警”的最小闭环，同时练习 FastAPI、MySQL、Docker、Alembic、JWT 和 pytest。
 
-当前进度：W1–W6 已完成并合并到 `main`（PR #1–#6）；W6 演示视频与 24h 观察待补；下一步 W7：K8s 基础。
+当前进度：W1–W6 已完成并合并到 `main`（PR #1–#6）；W7 已在 `feat/w7-k8s` 完成 K8s 部署与自愈演练，待 PR 合并；W6 演示视频已录制。
 
 ## 技术栈
 
@@ -28,8 +28,9 @@ app/
   static/          app.css
 alembic/           数据库迁移
 docs/              需求文档与项目原型
-notes/             W1 Linux/Git 学习记录
+notes/             W1 Linux/Git、W7 K8s 学习记录
 scripts/           seed_user.py、bench_collect.py、bench_sshd.sh
+k8s/               kind 配置与 K8s 部署清单
 tests/             API 测试
 docker-compose.yml MySQL 服务
 ```
@@ -238,3 +239,23 @@ W3 合并后在 `main` 上复跑：`34 passed`，覆盖率约 `89%`；PR #2 共 
 - 审计：登录、资产变更、巡检执行、告警操作可查
 
 架构说明见 `docs/architecture.md`。
+
+## W7 验收（feat/w7-k8s，待合并）
+
+- [x] D1 kind 集群：1 control-plane + 2 workers，K8s v1.32.2，3/3 Ready
+- [x] D2 nginx Deployment/NodePort：3/3 Running，NodePort 30080 返回 200（`27a8515`）
+- [x] D3 ConfigMap/Secret：环境变量与卷挂载验证通过（`7957bbd`）
+- [x] D4 MySQL + ops-journey app：PVC 5Gi Bound，ops-app 1/1 Running，alembic/seed/登录成功（`e13d0c7`、`fb4e8b9`）
+- [x] D5 自愈与排障：删 Pod 自动重建、rollout restart、扩缩容、endpoints 更新（`a31a4ca`）
+- [x] D6 W7 笔记与 README
+- [ ] D7 PR 合并
+
+W7 验证记录：
+
+- `kubectl get nodes -o wide`：3 个节点 Ready
+- `kubectl get pods -l app=ops-app`：1/1 Running，`/health` 200
+- 删除 Pod 后：旧 Pod `...-jq2qn`（worker2）→ 新 Pod `...-d4sqr`（worker），9 秒 Ready
+- 扩容 2 副本：endpoints 为 `10.244.1.11:8000,10.244.2.9:8000`
+- `pytest -q`：94 passed（W7 未改应用代码）
+
+K8s 学习记录见 `notes/w7-k8s.md`。

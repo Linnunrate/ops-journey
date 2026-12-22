@@ -1,0 +1,66 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ops-app
+  labels:
+    app: ops-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ops-app
+  template:
+    metadata:
+      labels:
+        app: ops-app
+    spec:
+      containers:
+        - name: app
+          image: ops-journey-app:latest
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -e
+              alembic upgrade head
+              exec uvicorn app.main:app --host 0.0.0.0 --port 8000
+          envFrom:
+            - configMapRef:
+                name: ops-app-config
+            - secretRef:
+                name: ops-app-secret
+          ports:
+            - name: http
+              containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          volumeMounts:
+            - name: reports
+              mountPath: /app/reports
+      volumes:
+        - name: reports
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ops-app
+  labels:
+    app: ops-app
+spec:
+  selector:
+    app: ops-app
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000

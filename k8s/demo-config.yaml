@@ -1,0 +1,55 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demo-config
+  labels:
+    app: demo-config
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: demo-config
+  template:
+    metadata:
+      labels:
+        app: demo-config
+    spec:
+      containers:
+        - name: demo
+          image: ops-journey-app:latest
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c"]
+          args:
+            - |
+              echo "APP_NAME=$APP_NAME"
+              echo "APP_VERSION=$APP_VERSION"
+              echo "DEBUG=$DEBUG"
+              echo "SECRET_KEY_LEN=${#SECRET_KEY}"
+              echo "SECRET_KEYS_LEN=${#SECRET_KEYS}"
+              echo "--- config volume ---"
+              cat /etc/ops/config/APP_NAME
+              cat /etc/ops/config/APP_VERSION
+              echo
+              echo "--- secret volume ---"
+              wc -c < /etc/ops/secret/SECRET_KEY
+              wc -c < /etc/ops/secret/SECRET_KEYS
+              sleep 3600
+          envFrom:
+            - configMapRef:
+                name: ops-config
+            - secretRef:
+                name: ops-secret
+          volumeMounts:
+            - name: config-vol
+              mountPath: /etc/ops/config
+              readOnly: true
+            - name: secret-vol
+              mountPath: /etc/ops/secret
+              readOnly: true
+      volumes:
+        - name: config-vol
+          configMap:
+            name: ops-config
+        - name: secret-vol
+          secret:
+            secretName: ops-secret
