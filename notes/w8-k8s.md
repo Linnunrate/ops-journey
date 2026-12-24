@@ -48,3 +48,16 @@
    - Deployment `bad-image`，image `ops-journey-app:no-such-tag`
    - 结果：`ErrImagePull` -> `ImagePullBackOff`；事件 `Failed to pull image ... registry-1.docker.io ... connection refused`
    - 结论：离线环境下必须预先 `docker load` / `kind load` 或 `ctr images import`，不能依赖运行时拉取
+
+## D4 Helm 与回滚（2026-12-24）
+
+- Helm v3.16.2；`helm create charts/ops-demo`
+- release `ops-demo`，chart `ops-demo-0.1.0`
+- 镜像坑：kind 节点只有 `nginx:1.27-alpine`，没有 `nginx:1.27.5`；Helm 里 tag 必须用 `1.27-alpine`
+- 修复：`helm uninstall` 后重新 `helm install`，`--set image.tag=1.27-alpine`
+- 验证：`kubectl port-forward svc/ops-demo 18081:80` -> HTTP 200
+- upgrade：replicaCount 1 -> 3，revision 2
+- rollback：`helm rollback ops-demo 1`，replicas 回到 1
+- 结论：Helm revision 可回滚；回滚目标必须是正常 revision
+- 24h 观察：周六 2026-12-26 启动
+
