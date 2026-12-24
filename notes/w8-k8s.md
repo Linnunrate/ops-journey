@@ -35,3 +35,16 @@
 - Ingress：`demo-ingress`，host `demo.local` -> `demo-nginx:80`，path `/` Prefix
 - 验证：`kubectl port-forward -n ingress-nginx svc/ingress-nginx-controller 18080:80` 后 `curl -H 'Host: demo.local' http://127.0.0.1:18080` 返回 200
 - 注意：VM 根分区 17G，清理无卷/镜像后仍约 96%（约 700MB 可用）；继续加镜像前需扩容或清理
+
+## D3 故障演练（2026-12-24）
+
+1. 删除 Pod 自愈
+   - `kubectl delete pod -l app=ops-app --wait=false`
+   - 旧 Pod rpgm2 被删，新 Pod 5lnbz 约 12s 后 1/1 Running，Restart Count 0，调度到 worker
+2. OOMKilled
+   - 临时 Pod `oom-demo`：image `ops-journey-app:latest`，memory limit 32Mi，Python 分配 100Mi
+   - 结果：`Reason: OOMKilled`，`Exit Code: 137`
+3. 错误镜像
+   - Deployment `bad-image`，image `ops-journey-app:no-such-tag`
+   - 结果：`ErrImagePull` -> `ImagePullBackOff`；事件 `Failed to pull image ... registry-1.docker.io ... connection refused`
+   - 结论：离线环境下必须预先 `docker load` / `kind load` 或 `ctr images import`，不能依赖运行时拉取
