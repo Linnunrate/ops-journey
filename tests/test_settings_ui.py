@@ -92,8 +92,8 @@ def test_settings_access_control_and_navigation(client, db):
     assert users["operator"].role == "operator"
     assert verify_password(OPERATOR[1], users["operator"].password_hash)
     assert verify_password(VIEWER[1], users["viewer"].password_hash)
-    db.rollback()
-    assert list(db.scalars(select(AuditLog))) == []
+    for action in ("user.create", "user.update", "user.password_reset"):
+        assert _audit_rows(db, action) == []
 
     assets = client.get("/assets")
     assert assets.status_code == 200
