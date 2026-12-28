@@ -2,7 +2,7 @@
 
 轻量运维平台，Python 运维开发实习项目。目标是覆盖“资产管理 → 无 Agent 采集 → 巡检报告 → 告警”的最小闭环，同时练习 FastAPI、MySQL、Docker、Alembic、JWT 和 pytest。
 
-当前进度：W1–W7 已完成并合并到 `main`（PR #1–#7）；下一步 W8：K8s 调度/存储/网络与排障。
+当前进度：W1–W7 已完成并合并到 `main`（PR #1–#7）；W8 功能与 24h 观察已完成，待提交 PR/合并。
 
 ## 技术栈
 
@@ -259,3 +259,23 @@ W7 验证记录：
 - `pytest -q`：94 passed（W7 未改应用代码）
 
 K8s 学习记录见 `notes/w7-k8s.md`。
+
+## W8 验收（验证完成，待合并 PR）
+
+- [x] D1 kind 集群基线：3 节点 Ready，K8s v1.32.2；requests/limits、startup/readiness/liveness 探针验证
+- [x] D2 Service/CNI/Ingress：NodePort 30080 返回 200；Ingress `demo.local` 返回 200
+- [x] D3 故障演练：删 Pod 约 12s 自愈；OOMKilled（Exit Code 137）；错误镜像 ImagePullBackOff
+- [x] D4 Helm 与回滚：`nginx:1.27-alpine`，revision 1 → 2，`helm rollback ops-demo 1` 成功
+- [x] D5 24h 稳定性观察：2026-12-26 21:37:20 → 2026-12-27 21:37:20；12 次检查，无新增异常重启；Ingress 30080 持续 200；磁盘 2.9–3.0G
+- [x] D6 W8 笔记 + README
+- [ ] D7 提交 PR 并合并
+
+当前验证：
+
+- `pytest -q`：94 passed（W8 未改应用代码）
+- `kubectl get nodes`：3/3 Ready
+- Ingress：`30080` 返回 200
+- 24h 观察：通过，详见 `notes/w8-k8s.md` 与 `notes/w8-24h-observation-log.txt`
+- 观察期唯一重启增长项：`demo-config` 21→45，为 `sleep 3600` 后正常退出（Completed，Exit 0），预期内
+
+W8 学习与演练记录见 `notes/w8-k8s.md`。
