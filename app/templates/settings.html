@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}系统设置{% endblock %}
+{% block page_title %}系统设置{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="crumb">管理 / 系统设置</div>
+    <h1>系统设置</h1>
+    <p class="muted page-subtitle">管理登录账号与角色，查看当前运行环境的关键状态。</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-primary" href="/settings/users/new">新增用户</a>
+  </div>
+</div>
+
+{% if message %}
+<div class="alert alert-ok" role="status">{{ message }}</div>
+{% endif %}
+{% if error %}
+<div class="alert alert-error" role="alert">{{ error }}</div>
+{% endif %}
+
+<div class="card settings-status-card">
+  <div class="card-head">
+    <h2>系统状态</h2>
+    <span class="badge badge-neutral">只读</span>
+  </div>
+  <div class="stat-grid settings-status-grid">
+    <div class="stat-card">
+      <div class="stat-label">应用版本</div>
+      <div class="stat-value">{{ status.app_version }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">后台调度器</div>
+      <div class="stat-value">
+        {% if status.scheduler_running %}
+        <span class="badge badge-success">运行中</span>
+        {% else %}
+        <span class="badge badge-neutral">未运行</span>
+        {% endif %}
+      </div>
+      <div class="stat-note">
+        {% if status.scheduler_enabled and status.scheduler_running %}
+        后台任务已启动
+        {% elif status.scheduler_enabled %}
+        调度器开关已启用，但未运行
+        {% else %}
+        调度器开关未启用
+        {% endif %}
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">登录会话有效期</div>
+      <div class="stat-value">{{ status.session_label }}</div>
+      <div class="stat-note">访问令牌过期后需重新登录</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">钉钉通知</div>
+      <div class="stat-value">
+        {% if status.dingtalk_configured %}
+        <span class="badge badge-success">已配置</span>
+        {% else %}
+        <span class="badge badge-neutral">未配置</span>
+        {% endif %}
+      </div>
+      <div class="stat-note">仅展示状态，不显示 Webhook</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">企业微信通知</div>
+      <div class="stat-value">
+        {% if status.wecom_configured %}
+        <span class="badge badge-success">已配置</span>
+        {% else %}
+        <span class="badge badge-neutral">未配置</span>
+        {% endif %}
+      </div>
+      <div class="stat-note">仅展示状态，不显示 Webhook</div>
+    </div>
+  </div>
+</div>
+
+<div class="card table-card">
+  <div class="card-head">
+    <h2>用户管理</h2>
+    <span class="muted">{{ users|length }} 个账号</span>
+  </div>
+  <div class="table-scroll">
+    <table class="table settings-users-table">
+      <thead>
+        <tr>
+          <th>用户名</th>
+          <th>角色</th>
+          <th>状态</th>
+          <th>创建时间</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in users %}
+        <tr>
+          <td>
+            <span class="user-name">{{ item.username }}</span>
+            {% if item.id == user.id %}
+            <span class="badge badge-neutral">当前账号</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if item.id == user.id %}
+            <span class="badge badge-role-admin">{{ role_labels[item.role] }}</span>
+            {% else %}
+            <form class="inline-form role-form" method="post" action="/settings/users/{{ item.id }}/role">
+              <select class="input role-select" name="role" aria-label="{{ item.username }} 的角色">
+                {% for value, label in roles %}
+                <option value="{{ value }}" {% if item.role == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+              <button class="btn btn-small" type="submit">保存</button>
+            </form>
+            {% endif %}
+          </td>
+          <td>
+            {% if item.is_active %}
+            <span class="badge badge-success">启用</span>
+            {% else %}
+            <span class="badge badge-neutral">停用</span>
+            {% endif %}
+          </td>
+          <td class="muted">{{ item.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+          <td class="actions-cell">
+            <a class="link" href="/settings/users/{{ item.id }}/reset-password">重置密码</a>
+            {% if item.id != user.id %}
+            <form class="inline-form" method="post" action="/settings/users/{{ item.id }}/toggle">
+              <button class="btn btn-small {% if item.is_active %}btn-danger{% endif %}" type="submit">{{ '停用' if item.is_active else '启用' }}</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<p class="footnote">所有用户变更都会写入审计日志；禁用账号或修改角色会立即影响已有会话。重置密码后，此前签发的访问令牌在过期前仍有效。</p>
+{% endblock %}

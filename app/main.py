@@ -10,6 +10,7 @@ from app.web.alerts_routes import router as alerts_web_router
 from app.web.routes import router as web_router
 from app.core.audit_middleware import AuditMiddleware
 from app.web.audit_routes import router as audit_web_router
+from app.web.settings_routes import router as settings_web_router
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -38,6 +39,7 @@ app.include_router(api_router, prefix="/api/v1")
 app.include_router(web_router)
 app.include_router(audit_web_router)
 app.include_router(alerts_web_router)
+app.include_router(settings_web_router)
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
 
 

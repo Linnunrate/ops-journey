@@ -32,6 +32,8 @@ AUDIT_ACTION_LABELS = {
     "alert_rule.toggle": "启停告警规则",
     "alert.ack": "确认告警",
     "user.create": "创建用户",
+    "user.update": "修改用户",
+    "user.password_reset": "重置用户密码",
 }
 
 def client_ip(request: Request) -> str | None:
