@@ -28,12 +28,12 @@ def _logout(client):
 
 
 def _users_by_name(db):
-    db.expire_all()
+    db.rollback()
     return {user.username: user for user in db.scalars(select(User))}
 
 
 def _audit_rows(db, action):
-    db.expire_all()
+    db.rollback()
     return list(
         db.scalars(
             select(AuditLog)
