@@ -1,0 +1,406 @@
+===== 2026-12-25 09:12:21 CST =====
+--- nodes ---
+ops-lab-control-plane   Ready   control-plane   2d21h   v1.32.2
+ops-lab-worker          Ready   <none>          2d21h   v1.32.2
+ops-lab-worker2         Ready   <none>          2d21h   v1.32.2
+--- workloads ---
+default              demo-config-59b65b467c-t6rk9                    1/1   Running     20 (18m ago)   2d19h   10.244.2.2   ops-lab-worker2         <none>   <none>
+default              demo-nginx-6578879b4c-kjnw9                     1/1   Running     3 (18m ago)    2d19h   10.244.1.6   ops-lab-worker          <none>   <none>
+default              demo-nginx-6578879b4c-plnng                     1/1   Running     3 (18m ago)    2d19h   10.244.2.3   ops-lab-worker2         <none>   <none>
+default              demo-nginx-6578879b4c-wbd8s                     1/1   Running     3 (18m ago)    2d19h   10.244.1.4   ops-lab-worker          <none>   <none>
+default              ops-app-78646f76bf-5lnbz                        1/1   Running     4 (18m ago)    40h     10.244.1.5   ops-lab-worker          <none>   <none>
+default              ops-demo-848f9f6f69-hz6rb                       1/1   Running     1 (18m ago)    23h     10.244.1.2   ops-lab-worker          <none>   <none>
+default              ops-mysql-b8c5554d4-6g8q4                       1/1   Running     3 (18m ago)    2d18h   10.244.1.3   ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-admission-create-9vv27            0/1   Completed   0              43h     <none>       ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-admission-patch-xv6x4             0/1   Completed   0              43h     <none>       ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-controller-6ffdcc58b5-l7g8m       1/1   Running     2 (18m ago)    43h     10.244.0.5   ops-lab-control-plane   <none>   <none>
+--- deploy ---
+NAME          READY   UP-TO-DATE   AVAILABLE   AGE
+ops-app       1/1     1            1           2d18h
+ops-mysql     1/1     1            1           2d18h
+ops-demo      1/1     1            1           23h
+demo-nginx    3/3     3            3           2d21h
+demo-config   1/1     1            1           2d19h
+--- ingress ---
+NAME           CLASS   HOSTS        ADDRESS     PORTS   AGE
+demo-ingress   nginx   demo.local   localhost   80      43h
+--- bad states ---
+--- disk ---
+/dev/mapper/rlm-root   17G   15G  3.0G   83% /
+===== 2026-12-26 21:37:21 CST =====
+--- nodes ---
+ops-lab-control-plane   Ready   control-plane   4d10h   v1.32.2
+ops-lab-worker          Ready   <none>          4d10h   v1.32.2
+ops-lab-worker2         Ready   <none>          4d10h   v1.32.2
+--- workloads ---
+default              demo-config-59b65b467c-t6rk9                    1/1   Running     21 (53s ago)   4d7h    10.244.2.2   ops-lab-worker2         <none>   <none>
+default              demo-nginx-6578879b4c-kjnw9                     1/1   Running     4 (53s ago)    4d8h    10.244.1.5   ops-lab-worker          <none>   <none>
+default              demo-nginx-6578879b4c-plnng                     1/1   Running     4 (53s ago)    4d8h    10.244.2.3   ops-lab-worker2         <none>   <none>
+default              demo-nginx-6578879b4c-wbd8s                     1/1   Running     4 (53s ago)    4d8h    10.244.1.6   ops-lab-worker          <none>   <none>
+default              ops-app-78646f76bf-5lnbz                        1/1   Running     6 (31s ago)    3d5h    10.244.1.4   ops-lab-worker          <none>   <none>
+default              ops-demo-848f9f6f69-hz6rb                       1/1   Running     2 (53s ago)    2d11h   10.244.1.2   ops-lab-worker          <none>   <none>
+default              ops-mysql-b8c5554d4-6g8q4                       1/1   Running     4 (53s ago)    4d6h    10.244.1.3   ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-admission-create-9vv27            0/1   Completed   0              3d7h    <none>       ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-admission-patch-xv6x4             0/1   Completed   0              3d7h    <none>       ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-controller-6ffdcc58b5-l7g8m       1/1   Running     3 (53s ago)    3d7h    10.244.0.4   ops-lab-control-plane   <none>   <none>
+--- deploy ---
+NAME          READY   UP-TO-DATE   AVAILABLE   AGE
+ops-app       1/1     1            1           4d6h
+ops-mysql     1/1     1            1           4d6h
+ops-demo      1/1     1            1           2d11h
+demo-nginx    3/3     3            3           4d9h
+demo-config   1/1     1            1           4d7h
+--- ingress ---
+NAME           CLASS   HOSTS        ADDRESS     PORTS   AGE
+demo-ingress   nginx   demo.local   localhost   80      3d7h
+--- bad states ---
+--- disk ---
+/dev/mapper/rlm-root   17G   15G  3.0G   83% /
+===== 2026-12-26 23:48:43 CST =====
+--- nodes ---
+ops-lab-control-plane   Ready   control-plane   4d12h   v1.32.2
+ops-lab-worker          Ready   <none>          4d12h   v1.32.2
+ops-lab-worker2         Ready   <none>          4d12h   v1.32.2
+--- workloads ---
+default              demo-config-59b65b467c-t6rk9                    1/1   Running     23 (12m ago)   4d9h    10.244.2.2   ops-lab-worker2         <none>   <none>
+default              demo-nginx-6578879b4c-kjnw9                     1/1   Running     4 (132m ago)   4d10h   10.244.1.5   ops-lab-worker          <none>   <none>
+default              demo-nginx-6578879b4c-plnng                     1/1   Running     4 (132m ago)   4d10h   10.244.2.3   ops-lab-worker2         <none>   <none>
+default              demo-nginx-6578879b4c-wbd8s                     1/1   Running     4 (132m ago)   4d10h   10.244.1.6   ops-lab-worker          <none>   <none>
+default              ops-app-78646f76bf-5lnbz                        1/1   Running     6 (131m ago)   3d7h    10.244.1.4   ops-lab-worker          <none>   <none>
+default              ops-demo-848f9f6f69-hz6rb                       1/1   Running     2 (132m ago)   2d13h   10.244.1.2   ops-lab-worker          <none>   <none>
+default              ops-mysql-b8c5554d4-6g8q4                       1/1   Running     4 (132m ago)   4d8h    10.244.1.3   ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-admission-create-9vv27            0/1   Completed   0              3d10h   <none>       ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-admission-patch-xv6x4             0/1   Completed   0              3d10h   <none>       ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-controller-6ffdcc58b5-l7g8m       1/1   Running     3 (132m ago)   3d10h   10.244.0.4   ops-lab-control-plane   <none>   <none>
+--- deploy ---
+NAME          READY   UP-TO-DATE   AVAILABLE   AGE
+ops-app       1/1     1            1           4d8h
+ops-mysql     1/1     1            1           4d8h
+ops-demo      1/1     1            1           2d13h
+demo-nginx    3/3     3            3           4d11h
+demo-config   1/1     1            1           4d9h
+--- ingress ---
+NAME           CLASS   HOSTS        ADDRESS     PORTS   AGE
+demo-ingress   nginx   demo.local   localhost   80      3d10h
+--- bad states ---
+--- disk ---
+/dev/mapper/rlm-root   17G   15G  3.0G   83% /
+===== 2026-12-27 01:45:10 CST =====
+--- nodes ---
+ops-lab-control-plane   Ready   control-plane   4d14h   v1.32.2
+ops-lab-worker          Ready   <none>          4d14h   v1.32.2
+ops-lab-worker2         Ready   <none>          4d14h   v1.32.2
+--- workloads ---
+default              demo-config-59b65b467c-t6rk9                    1/1   Running     25 (8m32s ago)   4d11h   10.244.2.2   ops-lab-worker2         <none>   <none>
+default              demo-nginx-6578879b4c-kjnw9                     1/1   Running     4 (4h8m ago)     4d12h   10.244.1.5   ops-lab-worker          <none>   <none>
+default              demo-nginx-6578879b4c-plnng                     1/1   Running     4 (4h8m ago)     4d12h   10.244.2.3   ops-lab-worker2         <none>   <none>
+default              demo-nginx-6578879b4c-wbd8s                     1/1   Running     4 (4h8m ago)     4d12h   10.244.1.6   ops-lab-worker          <none>   <none>
+default              ops-app-78646f76bf-5lnbz                        1/1   Running     6 (4h8m ago)     3d9h    10.244.1.4   ops-lab-worker          <none>   <none>
+default              ops-demo-848f9f6f69-hz6rb                       1/1   Running     2 (4h8m ago)     2d15h   10.244.1.2   ops-lab-worker          <none>   <none>
+default              ops-mysql-b8c5554d4-6g8q4                       1/1   Running     4 (4h8m ago)     4d10h   10.244.1.3   ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-admission-create-9vv27            0/1   Completed   0                3d12h   <none>       ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-admission-patch-xv6x4             0/1   Completed   0                3d12h   <none>       ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-controller-6ffdcc58b5-l7g8m       1/1   Running     3 (4h8m ago)     3d12h   10.244.0.4   ops-lab-control-plane   <none>   <none>
+--- deploy ---
+NAME          READY   UP-TO-DATE   AVAILABLE   AGE
+ops-app       1/1     1            1           4d10h
+ops-mysql     1/1     1            1           4d10h
+ops-demo      1/1     1            1           2d15h
+demo-nginx    3/3     3            3           4d13h
+demo-config   1/1     1            1           4d11h
+--- ingress ---
+NAME           CLASS   HOSTS        ADDRESS     PORTS   AGE
+demo-ingress   nginx   demo.local   localhost   80      3d12h
+--- bad states ---
+--- disk ---
+/dev/mapper/rlm-root   17G   15G  3.0G   83% /
+===== 2026-12-27 03:45:10 CST =====
+--- nodes ---
+ops-lab-control-plane   Ready   control-plane   4d16h   v1.32.2
+ops-lab-worker          Ready   <none>          4d16h   v1.32.2
+ops-lab-worker2         Ready   <none>          4d16h   v1.32.2
+--- workloads ---
+default              demo-config-59b65b467c-t6rk9                    1/1   Running     27 (8m32s ago)   4d13h   10.244.2.2   ops-lab-worker2         <none>   <none>
+default              demo-nginx-6578879b4c-kjnw9                     1/1   Running     4 (6h8m ago)     4d14h   10.244.1.5   ops-lab-worker          <none>   <none>
+default              demo-nginx-6578879b4c-plnng                     1/1   Running     4 (6h8m ago)     4d14h   10.244.2.3   ops-lab-worker2         <none>   <none>
+default              demo-nginx-6578879b4c-wbd8s                     1/1   Running     4 (6h8m ago)     4d14h   10.244.1.6   ops-lab-worker          <none>   <none>
+default              ops-app-78646f76bf-5lnbz                        1/1   Running     6 (6h8m ago)     3d11h   10.244.1.4   ops-lab-worker          <none>   <none>
+default              ops-demo-848f9f6f69-hz6rb                       1/1   Running     2 (6h8m ago)     2d17h   10.244.1.2   ops-lab-worker          <none>   <none>
+default              ops-mysql-b8c5554d4-6g8q4                       1/1   Running     4 (6h8m ago)     4d12h   10.244.1.3   ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-admission-create-9vv27            0/1   Completed   0                3d14h   <none>       ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-admission-patch-xv6x4             0/1   Completed   0                3d14h   <none>       ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-controller-6ffdcc58b5-l7g8m       1/1   Running     3 (6h8m ago)     3d14h   10.244.0.4   ops-lab-control-plane   <none>   <none>
+--- deploy ---
+NAME          READY   UP-TO-DATE   AVAILABLE   AGE
+ops-app       1/1     1            1           4d12h
+ops-mysql     1/1     1            1           4d12h
+ops-demo      1/1     1            1           2d17h
+demo-nginx    3/3     3            3           4d15h
+demo-config   1/1     1            1           4d13h
+--- ingress ---
+NAME           CLASS   HOSTS        ADDRESS     PORTS   AGE
+demo-ingress   nginx   demo.local   localhost   80      3d14h
+--- bad states ---
+--- disk ---
+/dev/mapper/rlm-root   17G   15G  3.0G   83% /
+===== 2026-12-27 05:45:10 CST =====
+--- nodes ---
+ops-lab-control-plane   Ready   control-plane   4d18h   v1.32.2
+ops-lab-worker          Ready   <none>          4d18h   v1.32.2
+ops-lab-worker2         Ready   <none>          4d18h   v1.32.2
+--- workloads ---
+default              demo-config-59b65b467c-t6rk9                    1/1   Running     29 (8m32s ago)   4d15h   10.244.2.2   ops-lab-worker2         <none>   <none>
+default              demo-nginx-6578879b4c-kjnw9                     1/1   Running     4 (8h ago)       4d16h   10.244.1.5   ops-lab-worker          <none>   <none>
+default              demo-nginx-6578879b4c-plnng                     1/1   Running     4 (8h ago)       4d16h   10.244.2.3   ops-lab-worker2         <none>   <none>
+default              demo-nginx-6578879b4c-wbd8s                     1/1   Running     4 (8h ago)       4d16h   10.244.1.6   ops-lab-worker          <none>   <none>
+default              ops-app-78646f76bf-5lnbz                        1/1   Running     6 (8h ago)       3d13h   10.244.1.4   ops-lab-worker          <none>   <none>
+default              ops-demo-848f9f6f69-hz6rb                       1/1   Running     2 (8h ago)       2d19h   10.244.1.2   ops-lab-worker          <none>   <none>
+default              ops-mysql-b8c5554d4-6g8q4                       1/1   Running     4 (8h ago)       4d14h   10.244.1.3   ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-admission-create-9vv27            0/1   Completed   0                3d16h   <none>       ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-admission-patch-xv6x4             0/1   Completed   0                3d16h   <none>       ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-controller-6ffdcc58b5-l7g8m       1/1   Running     3 (8h ago)       3d16h   10.244.0.4   ops-lab-control-plane   <none>   <none>
+--- deploy ---
+NAME          READY   UP-TO-DATE   AVAILABLE   AGE
+ops-app       1/1     1            1           4d14h
+ops-mysql     1/1     1            1           4d14h
+ops-demo      1/1     1            1           2d19h
+demo-nginx    3/3     3            3           4d17h
+demo-config   1/1     1            1           4d15h
+--- ingress ---
+NAME           CLASS   HOSTS        ADDRESS     PORTS   AGE
+demo-ingress   nginx   demo.local   localhost   80      3d16h
+--- bad states ---
+--- disk ---
+/dev/mapper/rlm-root   17G   15G  3.0G   83% /
+===== 2026-12-27 07:45:09 CST =====
+--- nodes ---
+ops-lab-control-plane   Ready   control-plane   4d20h   v1.32.2
+ops-lab-worker          Ready   <none>          4d20h   v1.32.2
+ops-lab-worker2         Ready   <none>          4d20h   v1.32.2
+--- workloads ---
+default              demo-config-59b65b467c-t6rk9                    1/1   Running     31 (8m31s ago)   4d17h   10.244.2.2   ops-lab-worker2         <none>   <none>
+default              demo-nginx-6578879b4c-kjnw9                     1/1   Running     4 (10h ago)      4d18h   10.244.1.5   ops-lab-worker          <none>   <none>
+default              demo-nginx-6578879b4c-plnng                     1/1   Running     4 (10h ago)      4d18h   10.244.2.3   ops-lab-worker2         <none>   <none>
+default              demo-nginx-6578879b4c-wbd8s                     1/1   Running     4 (10h ago)      4d18h   10.244.1.6   ops-lab-worker          <none>   <none>
+default              ops-app-78646f76bf-5lnbz                        1/1   Running     6 (10h ago)      3d15h   10.244.1.4   ops-lab-worker          <none>   <none>
+default              ops-demo-848f9f6f69-hz6rb                       1/1   Running     2 (10h ago)      2d21h   10.244.1.2   ops-lab-worker          <none>   <none>
+default              ops-mysql-b8c5554d4-6g8q4                       1/1   Running     4 (10h ago)      4d16h   10.244.1.3   ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-admission-create-9vv27            0/1   Completed   0                3d18h   <none>       ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-admission-patch-xv6x4             0/1   Completed   0                3d18h   <none>       ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-controller-6ffdcc58b5-l7g8m       1/1   Running     3 (10h ago)      3d18h   10.244.0.4   ops-lab-control-plane   <none>   <none>
+--- deploy ---
+NAME          READY   UP-TO-DATE   AVAILABLE   AGE
+ops-app       1/1     1            1           4d16h
+ops-mysql     1/1     1            1           4d16h
+ops-demo      1/1     1            1           2d21h
+demo-nginx    3/3     3            3           4d19h
+demo-config   1/1     1            1           4d17h
+--- ingress ---
+NAME           CLASS   HOSTS        ADDRESS     PORTS   AGE
+demo-ingress   nginx   demo.local   localhost   80      3d18h
+--- bad states ---
+--- disk ---
+/dev/mapper/rlm-root   17G   15G  2.9G   83% /
+===== 2026-12-27 09:45:12 CST =====
+--- nodes ---
+ops-lab-control-plane   Ready   control-plane   4d22h   v1.32.2
+ops-lab-worker          Ready   <none>          4d22h   v1.32.2
+ops-lab-worker2         Ready   <none>          4d22h   v1.32.2
+--- workloads ---
+default              demo-config-59b65b467c-t6rk9                    1/1   Running     33 (8m33s ago)   4d19h   10.244.2.2   ops-lab-worker2         <none>   <none>
+default              demo-nginx-6578879b4c-kjnw9                     1/1   Running     4 (12h ago)      4d20h   10.244.1.5   ops-lab-worker          <none>   <none>
+default              demo-nginx-6578879b4c-plnng                     1/1   Running     4 (12h ago)      4d20h   10.244.2.3   ops-lab-worker2         <none>   <none>
+default              demo-nginx-6578879b4c-wbd8s                     1/1   Running     4 (12h ago)      4d20h   10.244.1.6   ops-lab-worker          <none>   <none>
+default              ops-app-78646f76bf-5lnbz                        1/1   Running     6 (12h ago)      3d17h   10.244.1.4   ops-lab-worker          <none>   <none>
+default              ops-demo-848f9f6f69-hz6rb                       1/1   Running     2 (12h ago)      2d23h   10.244.1.2   ops-lab-worker          <none>   <none>
+default              ops-mysql-b8c5554d4-6g8q4                       1/1   Running     4 (12h ago)      4d18h   10.244.1.3   ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-admission-create-9vv27            0/1   Completed   0                3d20h   <none>       ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-admission-patch-xv6x4             0/1   Completed   0                3d20h   <none>       ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-controller-6ffdcc58b5-l7g8m       1/1   Running     3 (12h ago)      3d20h   10.244.0.4   ops-lab-control-plane   <none>   <none>
+--- deploy ---
+NAME          READY   UP-TO-DATE   AVAILABLE   AGE
+ops-app       1/1     1            1           4d18h
+ops-mysql     1/1     1            1           4d18h
+ops-demo      1/1     1            1           2d23h
+demo-nginx    3/3     3            3           4d21h
+demo-config   1/1     1            1           4d19h
+--- ingress ---
+NAME           CLASS   HOSTS        ADDRESS     PORTS   AGE
+demo-ingress   nginx   demo.local   localhost   80      3d20h
+--- bad states ---
+--- disk ---
+/dev/mapper/rlm-root   17G   15G  2.9G   83% /
+===== 2026-12-27 11:45:10 CST =====
+--- nodes ---
+ops-lab-control-plane   Ready   control-plane   5d    v1.32.2
+ops-lab-worker          Ready   <none>          5d    v1.32.2
+ops-lab-worker2         Ready   <none>          5d    v1.32.2
+--- workloads ---
+default              demo-config-59b65b467c-t6rk9                    1/1   Running     35 (8m30s ago)   4d21h   10.244.2.2   ops-lab-worker2         <none>   <none>
+default              demo-nginx-6578879b4c-kjnw9                     1/1   Running     4 (14h ago)      4d22h   10.244.1.5   ops-lab-worker          <none>   <none>
+default              demo-nginx-6578879b4c-plnng                     1/1   Running     4 (14h ago)      4d22h   10.244.2.3   ops-lab-worker2         <none>   <none>
+default              demo-nginx-6578879b4c-wbd8s                     1/1   Running     4 (14h ago)      4d22h   10.244.1.6   ops-lab-worker          <none>   <none>
+default              ops-app-78646f76bf-5lnbz                        1/1   Running     6 (14h ago)      3d19h   10.244.1.4   ops-lab-worker          <none>   <none>
+default              ops-demo-848f9f6f69-hz6rb                       1/1   Running     2 (14h ago)      3d1h    10.244.1.2   ops-lab-worker          <none>   <none>
+default              ops-mysql-b8c5554d4-6g8q4                       1/1   Running     4 (14h ago)      4d20h   10.244.1.3   ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-admission-create-9vv27            0/1   Completed   0                3d22h   <none>       ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-admission-patch-xv6x4             0/1   Completed   0                3d22h   <none>       ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-controller-6ffdcc58b5-l7g8m       1/1   Running     3 (14h ago)      3d22h   10.244.0.4   ops-lab-control-plane   <none>   <none>
+--- deploy ---
+NAME          READY   UP-TO-DATE   AVAILABLE   AGE
+ops-app       1/1     1            1           4d20h
+ops-mysql     1/1     1            1           4d20h
+ops-demo      1/1     1            1           3d1h
+demo-nginx    3/3     3            3           4d23h
+demo-config   1/1     1            1           4d21h
+--- ingress ---
+NAME           CLASS   HOSTS        ADDRESS     PORTS   AGE
+demo-ingress   nginx   demo.local   localhost   80      3d22h
+--- bad states ---
+--- disk ---
+/dev/mapper/rlm-root   17G   15G  2.9G   83% /
+===== 2026-12-27 13:45:09 CST =====
+--- nodes ---
+ops-lab-control-plane   Ready   control-plane   5d2h   v1.32.2
+ops-lab-worker          Ready   <none>          5d2h   v1.32.2
+ops-lab-worker2         Ready   <none>          5d2h   v1.32.2
+--- workloads ---
+default              demo-config-59b65b467c-t6rk9                    1/1   Running     37 (8m29s ago)   4d23h   10.244.2.2   ops-lab-worker2         <none>   <none>
+default              demo-nginx-6578879b4c-kjnw9                     1/1   Running     4 (16h ago)      5d      10.244.1.5   ops-lab-worker          <none>   <none>
+default              demo-nginx-6578879b4c-plnng                     1/1   Running     4 (16h ago)      5d      10.244.2.3   ops-lab-worker2         <none>   <none>
+default              demo-nginx-6578879b4c-wbd8s                     1/1   Running     4 (16h ago)      5d      10.244.1.6   ops-lab-worker          <none>   <none>
+default              ops-app-78646f76bf-5lnbz                        1/1   Running     6 (16h ago)      3d21h   10.244.1.4   ops-lab-worker          <none>   <none>
+default              ops-demo-848f9f6f69-hz6rb                       1/1   Running     2 (16h ago)      3d3h    10.244.1.2   ops-lab-worker          <none>   <none>
+default              ops-mysql-b8c5554d4-6g8q4                       1/1   Running     4 (16h ago)      4d22h   10.244.1.3   ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-admission-create-9vv27            0/1   Completed   0                4d      <none>       ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-admission-patch-xv6x4             0/1   Completed   0                4d      <none>       ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-controller-6ffdcc58b5-l7g8m       1/1   Running     3 (16h ago)      4d      10.244.0.4   ops-lab-control-plane   <none>   <none>
+--- deploy ---
+NAME          READY   UP-TO-DATE   AVAILABLE   AGE
+ops-app       1/1     1            1           4d22h
+ops-mysql     1/1     1            1           4d22h
+ops-demo      1/1     1            1           3d3h
+demo-nginx    3/3     3            3           5d1h
+demo-config   1/1     1            1           4d23h
+--- ingress ---
+NAME           CLASS   HOSTS        ADDRESS     PORTS   AGE
+demo-ingress   nginx   demo.local   localhost   80      4d
+--- bad states ---
+--- disk ---
+/dev/mapper/rlm-root   17G   15G  2.9G   84% /
+===== 2026-12-27 15:45:10 CST =====
+--- nodes ---
+ops-lab-control-plane   Ready   control-plane   5d4h   v1.32.2
+ops-lab-worker          Ready   <none>          5d4h   v1.32.2
+ops-lab-worker2         Ready   <none>          5d4h   v1.32.2
+--- workloads ---
+default              demo-config-59b65b467c-t6rk9                    1/1   Running     39 (8m29s ago)   5d1h    10.244.2.2   ops-lab-worker2         <none>   <none>
+default              demo-nginx-6578879b4c-kjnw9                     1/1   Running     4 (18h ago)      5d2h    10.244.1.5   ops-lab-worker          <none>   <none>
+default              demo-nginx-6578879b4c-plnng                     1/1   Running     4 (18h ago)      5d2h    10.244.2.3   ops-lab-worker2         <none>   <none>
+default              demo-nginx-6578879b4c-wbd8s                     1/1   Running     4 (18h ago)      5d2h    10.244.1.6   ops-lab-worker          <none>   <none>
+default              ops-app-78646f76bf-5lnbz                        1/1   Running     6 (18h ago)      3d23h   10.244.1.4   ops-lab-worker          <none>   <none>
+default              ops-demo-848f9f6f69-hz6rb                       1/1   Running     2 (18h ago)      3d5h    10.244.1.2   ops-lab-worker          <none>   <none>
+default              ops-mysql-b8c5554d4-6g8q4                       1/1   Running     4 (18h ago)      5d      10.244.1.3   ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-admission-create-9vv27            0/1   Completed   0                4d2h    <none>       ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-admission-patch-xv6x4             0/1   Completed   0                4d2h    <none>       ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-controller-6ffdcc58b5-l7g8m       1/1   Running     3 (18h ago)      4d2h    10.244.0.4   ops-lab-control-plane   <none>   <none>
+--- deploy ---
+NAME          READY   UP-TO-DATE   AVAILABLE   AGE
+ops-app       1/1     1            1           5d
+ops-mysql     1/1     1            1           5d
+ops-demo      1/1     1            1           3d5h
+demo-nginx    3/3     3            3           5d3h
+demo-config   1/1     1            1           5d1h
+--- ingress ---
+NAME           CLASS   HOSTS        ADDRESS     PORTS   AGE
+demo-ingress   nginx   demo.local   localhost   80      4d2h
+--- bad states ---
+--- disk ---
+/dev/mapper/rlm-root   17G   15G  2.9G   83% /
+===== 2026-12-27 17:45:09 CST =====
+--- nodes ---
+ops-lab-control-plane   Ready   control-plane   5d6h   v1.32.2
+ops-lab-worker          Ready   <none>          5d6h   v1.32.2
+ops-lab-worker2         Ready   <none>          5d6h   v1.32.2
+--- workloads ---
+default              demo-config-59b65b467c-t6rk9                    1/1   Running     41 (8m27s ago)   5d3h   10.244.2.2   ops-lab-worker2         <none>   <none>
+default              demo-nginx-6578879b4c-kjnw9                     1/1   Running     4 (20h ago)      5d4h   10.244.1.5   ops-lab-worker          <none>   <none>
+default              demo-nginx-6578879b4c-plnng                     1/1   Running     4 (20h ago)      5d4h   10.244.2.3   ops-lab-worker2         <none>   <none>
+default              demo-nginx-6578879b4c-wbd8s                     1/1   Running     4 (20h ago)      5d4h   10.244.1.6   ops-lab-worker          <none>   <none>
+default              ops-app-78646f76bf-5lnbz                        1/1   Running     6 (20h ago)      4d1h   10.244.1.4   ops-lab-worker          <none>   <none>
+default              ops-demo-848f9f6f69-hz6rb                       1/1   Running     2 (20h ago)      3d7h   10.244.1.2   ops-lab-worker          <none>   <none>
+default              ops-mysql-b8c5554d4-6g8q4                       1/1   Running     4 (20h ago)      5d2h   10.244.1.3   ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-admission-create-9vv27            0/1   Completed   0                4d4h   <none>       ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-admission-patch-xv6x4             0/1   Completed   0                4d4h   <none>       ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-controller-6ffdcc58b5-l7g8m       1/1   Running     3 (20h ago)      4d4h   10.244.0.4   ops-lab-control-plane   <none>   <none>
+--- deploy ---
+NAME          READY   UP-TO-DATE   AVAILABLE   AGE
+ops-app       1/1     1            1           5d2h
+ops-mysql     1/1     1            1           5d2h
+ops-demo      1/1     1            1           3d7h
+demo-nginx    3/3     3            3           5d5h
+demo-config   1/1     1            1           5d3h
+--- ingress ---
+NAME           CLASS   HOSTS        ADDRESS     PORTS   AGE
+demo-ingress   nginx   demo.local   localhost   80      4d4h
+--- bad states ---
+--- disk ---
+/dev/mapper/rlm-root   17G   15G  2.9G   83% /
+===== 2026-12-27 19:45:09 CST =====
+--- nodes ---
+ops-lab-control-plane   Ready   control-plane   5d8h   v1.32.2
+ops-lab-worker          Ready   <none>          5d8h   v1.32.2
+ops-lab-worker2         Ready   <none>          5d8h   v1.32.2
+--- workloads ---
+default              demo-config-59b65b467c-t6rk9                    1/1   Running     43 (8m27s ago)   5d5h   10.244.2.2   ops-lab-worker2         <none>   <none>
+default              demo-nginx-6578879b4c-kjnw9                     1/1   Running     4 (22h ago)      5d6h   10.244.1.5   ops-lab-worker          <none>   <none>
+default              demo-nginx-6578879b4c-plnng                     1/1   Running     4 (22h ago)      5d6h   10.244.2.3   ops-lab-worker2         <none>   <none>
+default              demo-nginx-6578879b4c-wbd8s                     1/1   Running     4 (22h ago)      5d6h   10.244.1.6   ops-lab-worker          <none>   <none>
+default              ops-app-78646f76bf-5lnbz                        1/1   Running     6 (22h ago)      4d3h   10.244.1.4   ops-lab-worker          <none>   <none>
+default              ops-demo-848f9f6f69-hz6rb                       1/1   Running     2 (22h ago)      3d9h   10.244.1.2   ops-lab-worker          <none>   <none>
+default              ops-mysql-b8c5554d4-6g8q4                       1/1   Running     4 (22h ago)      5d4h   10.244.1.3   ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-admission-create-9vv27            0/1   Completed   0                4d6h   <none>       ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-admission-patch-xv6x4             0/1   Completed   0                4d6h   <none>       ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-controller-6ffdcc58b5-l7g8m       1/1   Running     3 (22h ago)      4d6h   10.244.0.4   ops-lab-control-plane   <none>   <none>
+--- deploy ---
+NAME          READY   UP-TO-DATE   AVAILABLE   AGE
+ops-app       1/1     1            1           5d4h
+ops-mysql     1/1     1            1           5d4h
+ops-demo      1/1     1            1           3d9h
+demo-nginx    3/3     3            3           5d7h
+demo-config   1/1     1            1           5d5h
+--- ingress ---
+NAME           CLASS   HOSTS        ADDRESS     PORTS   AGE
+demo-ingress   nginx   demo.local   localhost   80      4d6h
+--- bad states ---
+--- disk ---
+/dev/mapper/rlm-root   17G   15G  2.9G   84% /
+===== 2026-12-27 21:45:10 CST =====
+--- nodes ---
+ops-lab-control-plane   Ready   control-plane   5d10h   v1.32.2
+ops-lab-worker          Ready   <none>          5d10h   v1.32.2
+ops-lab-worker2         Ready   <none>          5d10h   v1.32.2
+--- workloads ---
+default              demo-config-59b65b467c-t6rk9                    1/1   Running     45 (8m27s ago)   5d7h    10.244.2.2   ops-lab-worker2         <none>   <none>
+default              demo-nginx-6578879b4c-kjnw9                     1/1   Running     4 (24h ago)      5d8h    10.244.1.5   ops-lab-worker          <none>   <none>
+default              demo-nginx-6578879b4c-plnng                     1/1   Running     4 (24h ago)      5d8h    10.244.2.3   ops-lab-worker2         <none>   <none>
+default              demo-nginx-6578879b4c-wbd8s                     1/1   Running     4 (24h ago)      5d8h    10.244.1.6   ops-lab-worker          <none>   <none>
+default              ops-app-78646f76bf-5lnbz                        1/1   Running     6 (24h ago)      4d5h    10.244.1.4   ops-lab-worker          <none>   <none>
+default              ops-demo-848f9f6f69-hz6rb                       1/1   Running     2 (24h ago)      3d11h   10.244.1.2   ops-lab-worker          <none>   <none>
+default              ops-mysql-b8c5554d4-6g8q4                       1/1   Running     4 (24h ago)      5d6h    10.244.1.3   ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-admission-create-9vv27            0/1   Completed   0                4d8h    <none>       ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-admission-patch-xv6x4             0/1   Completed   0                4d8h    <none>       ops-lab-worker          <none>   <none>
+ingress-nginx        ingress-nginx-controller-6ffdcc58b5-l7g8m       1/1   Running     3 (24h ago)      4d8h    10.244.0.4   ops-lab-control-plane   <none>   <none>
+--- deploy ---
+NAME          READY   UP-TO-DATE   AVAILABLE   AGE
+ops-app       1/1     1            1           5d6h
+ops-mysql     1/1     1            1           5d6h
+ops-demo      1/1     1            1           3d11h
+demo-nginx    3/3     3            3           5d9h
+demo-config   1/1     1            1           5d7h
+--- ingress ---
+NAME           CLASS   HOSTS        ADDRESS     PORTS   AGE
+demo-ingress   nginx   demo.local   localhost   80      4d8h
+--- bad states ---
+--- disk ---
+/dev/mapper/rlm-root   17G   15G  2.9G   84% /

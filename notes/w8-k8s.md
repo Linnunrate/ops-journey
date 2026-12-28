@@ -59,5 +59,12 @@
 - upgrade：replicaCount 1 -> 3，revision 2
 - rollback：`helm rollback ops-demo 1`，replicas 回到 1
 - 结论：Helm revision 可回滚；回滚目标必须是正常 revision
-- 24h 观察：周六 2026-12-26 启动
+
+## D5 24h 稳定性观察（2026-12-26 21:37:20 – 2026-12-27 21:37:20）
+
+- 观察窗口：2026-12-26 21:37:20 CST 至 2026-12-27 21:37:20 CST；每 2 小时执行一次 `scripts/check_w8.sh`，共 12 次，日志见 `notes/w8-24h-observation-log.txt`。
+- 观察前约 1 分钟 VM 重启（21:36:17），因此以 21:37:20 作为新基线；基线重启数：demo-config=21、demo-nginx=4、ops-app=6、ops-mysql=4、ingress-nginx=3、ops-demo=2。
+- 结果：**通过**。全程 3 节点 Ready；ops-app、ops-mysql、ops-demo、demo-nginx、ingress-nginx 无新增重启，无 ImagePullBackOff / CrashLoopBackOff / OOMKilled；Ingress 30080 持续返回 200；磁盘剩余 2.9–3.0G。
+- demo-config 重启数由 21 增至 45（+24）：manifest 中 `sleep 3600` 后容器以 Exit Code 0 正常退出（Reason: Completed），属于每小时一次的预期重启，不计为异常。
+- 结论：W8 24h 稳定性观察通过；W8 可进入 D6 文档与 PR 收尾。
 
