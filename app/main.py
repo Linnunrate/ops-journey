@@ -1,7 +1,10 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.api.v1.router import api_router
@@ -13,6 +16,12 @@ from app.web.audit_routes import router as audit_web_router
 from app.web.settings_routes import router as settings_web_router
 
 BASE_DIR = Path(__file__).resolve().parent
+SENSITIVE_VALIDATION_FIELDS = {
+    "password",
+    "new_password",
+    "confirm_password",
+    "current_password",
+}
 
 
 @asynccontextmanager
@@ -41,6 +50,23 @@ app.include_router(audit_web_router)
 app.include_router(alerts_web_router)
 app.include_router(settings_web_router)
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(
+    _: Request,
+    exc: RequestValidationError,
+) -> JSONResponse:
+    errors = []
+    for error in exc.errors():
+        sanitized = dict(error)
+        if any(
+            str(part) in SENSITIVE_VALIDATION_FIELDS
+            for part in sanitized.get("loc", ())
+        ):
+            sanitized.pop("input", None)
+        errors.append(sanitized)
+    return JSONResponse(status_code=422, content={"detail": jsonable_encoder(errors)})
 
 
 @app.get("/health", tags=["system"])

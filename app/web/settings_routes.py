@@ -14,6 +14,7 @@ from app.services.user_service import (
     create_user,
     list_users,
     reset_password,
+    toggle_user,
     update_user,
 )
 from app.web.routes import _current_user, _error, _redirect_to_login, templates
@@ -28,7 +29,7 @@ ROLE_OPTIONS = (
 ROLE_LABELS = dict(ROLE_OPTIONS)
 SETTINGS_MESSAGES = {
     "created": "用户已创建。",
-    "role_updated": "用户角色已更新。",
+    "role_updated": "用户角色已保存。",
     "enabled": "用户已启用。",
     "disabled": "用户已停用。",
     "password_reset": "密码已重置，新密码已生效。",
@@ -211,6 +212,8 @@ def create_user_submit(
         )
     except UserManagementError as exc:
         db.rollback()
+        if exc.status_code == 403:
+            return _error(request, user, 403, exc.message, active="settings")
         return _render_new_user_form(
             request,
             user,
@@ -248,8 +251,14 @@ def update_role_submit(
         )
     except UserManagementError as exc:
         db.rollback()
-        if exc.status_code == 404:
-            return _error(request, user, 404, exc.message, active="settings")
+        if exc.status_code in {403, 404}:
+            return _error(
+                request,
+                user,
+                exc.status_code,
+                exc.message,
+                active="settings",
+            )
         return _render_settings(
             request,
             user,
@@ -269,21 +278,23 @@ def toggle_user_submit(
     user, guard = _require_admin(request, db)
     if guard is not None:
         return guard
-    target = db.get(User, user_id)
-    if target is None:
-        return _error(request, user, 404, "用户不存在", active="settings")
     try:
-        updated = update_user(
+        updated = toggle_user(
             db,
             user_id,
-            UserUpdate(is_active=not target.is_active),
             actor=user,
             ip=client_ip(request),
         )
     except UserManagementError as exc:
         db.rollback()
-        if exc.status_code == 404:
-            return _error(request, user, 404, exc.message, active="settings")
+        if exc.status_code in {403, 404}:
+            return _error(
+                request,
+                user,
+                exc.status_code,
+                exc.message,
+                active="settings",
+            )
         return _render_settings(
             request,
             user,
@@ -349,8 +360,14 @@ def reset_password_submit(
         )
     except UserManagementError as exc:
         db.rollback()
-        if exc.status_code == 404:
-            return _error(request, user, 404, exc.message, active="settings")
+        if exc.status_code in {403, 404}:
+            return _error(
+                request,
+                user,
+                exc.status_code,
+                exc.message,
+                active="settings",
+            )
         return _render_password_form(
             request,
             user,

@@ -21,74 +21,48 @@ def list_users(db: Session) -> list[User]:
     return list(db.scalars(select(User).order_by(User.id)))
 
 
-def create_user(
-    db: Session,
-    payload: UserCreate,
-    *,
-    actor: User,
-    ip: str | None = None,
-) -> User:
-    existing = db.scalar(select(User.id).where(User.username == payload.username))
-    if existing is not None:
-        raise UserManagementError("用户名已存在", 409)
-
-    user = User(
-        username=payload.username,
-        password_hash=hash_password(payload.password),
-        role=payload.role,
-        is_active=True,
-    )
-    db.add(user)
-    try:
-        db.flush()
-        record_audit(
-            db,
-            user=actor,
-            action="user.create",
-            resource_type="user",
-            resource_id=user.id,
-            detail={
-                "username": user.username,
-                "role": user.role,
-                "is_active": user.is_active,
-            },
-            ip=ip,
-            commit=False,
-        )
-        db.commit()
-    except IntegrityError as exc:
-        db.rollback()
-        raise UserManagementError("用户名已存在", 409) from exc
-    db.refresh(user)
-    return user
-
-
-def update_user(
-    db: Session,
-    user_id: int,
-    payload: UserUpdate,
-    *,
-    actor: User,
-    ip: str | None = None,
-) -> User:
-    # All user mutations take locks in the same order: active admins, then target.
-    # This serializes role/activation changes so the last active admin cannot be
-    # removed concurrently.
+def _lock_admin_context(db: Session, actor: User) -> list[User]:
+    # Every mutation uses the same lock order: active admins, then the target.
+    # Locking reads refresh objects in the session so decisions derive from the
+    # current committed row rather than an earlier request-level snapshot.
     active_admins = list(
         db.scalars(
             select(User)
             .where(User.role == "admin", User.is_active.is_(True))
             .order_by(User.id)
             .with_for_update()
+            .execution_options(populate_existing=True)
         )
     )
-    target = db.scalar(select(User).where(User.id == user_id).with_for_update())
+    if not any(admin.id == actor.id for admin in active_admins):
+        db.rollback()
+        raise UserManagementError("只有启用中的管理员可以执行此操作", 403)
+    return active_admins
+
+
+def _lock_target(db: Session, user_id: int) -> User:
+    target = db.scalar(
+        select(User)
+        .where(User.id == user_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     if target is None:
         db.rollback()
         raise UserManagementError("用户不存在", 404)
+    return target
 
-    new_role = payload.role if payload.role is not None else target.role
-    new_active = payload.is_active if payload.is_active is not None else target.is_active
+
+def _apply_locked_update(
+    db: Session,
+    target: User,
+    *,
+    new_role: str,
+    new_active: bool,
+    active_admins: list[User],
+    actor: User,
+    ip: str | None,
+) -> User:
     if new_role not in VALID_ROLES:
         db.rollback()
         raise UserManagementError("角色不合法", 422)
@@ -135,6 +109,92 @@ def update_user(
     return target
 
 
+def create_user(
+    db: Session,
+    payload: UserCreate,
+    *,
+    actor: User,
+    ip: str | None = None,
+) -> User:
+    _lock_admin_context(db, actor)
+    existing = db.scalar(select(User.id).where(User.username == payload.username))
+    if existing is not None:
+        raise UserManagementError("用户名已存在", 409)
+
+    user = User(
+        username=payload.username,
+        password_hash=hash_password(payload.password),
+        role=payload.role,
+        is_active=True,
+    )
+    db.add(user)
+    try:
+        db.flush()
+        record_audit(
+            db,
+            user=actor,
+            action="user.create",
+            resource_type="user",
+            resource_id=user.id,
+            detail={
+                "username": user.username,
+                "role": user.role,
+                "is_active": user.is_active,
+            },
+            ip=ip,
+            commit=False,
+        )
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise UserManagementError("用户名已存在", 409) from exc
+    db.refresh(user)
+    return user
+
+
+def update_user(
+    db: Session,
+    user_id: int,
+    payload: UserUpdate,
+    *,
+    actor: User,
+    ip: str | None = None,
+) -> User:
+    active_admins = _lock_admin_context(db, actor)
+    target = _lock_target(db, user_id)
+    new_role = payload.role if payload.role is not None else target.role
+    new_active = payload.is_active if payload.is_active is not None else target.is_active
+    return _apply_locked_update(
+        db,
+        target,
+        new_role=new_role,
+        new_active=new_active,
+        active_admins=active_admins,
+        actor=actor,
+        ip=ip,
+    )
+
+
+def toggle_user(
+    db: Session,
+    user_id: int,
+    *,
+    actor: User,
+    ip: str | None = None,
+) -> User:
+    active_admins = _lock_admin_context(db, actor)
+    target = _lock_target(db, user_id)
+    return _apply_locked_update(
+        db,
+        target,
+        new_role=target.role,
+        new_active=not target.is_active,
+        active_admins=active_admins,
+        actor=actor,
+        ip=ip,
+    )
+
+
 def reset_password(
     db: Session,
     user_id: int,
@@ -143,21 +203,8 @@ def reset_password(
     actor: User,
     ip: str | None = None,
 ) -> User:
-    # Use the same lock order as update_user so audit foreign-key checks cannot
-    # form a lock cycle with a concurrent update.
-    list(
-        db.scalars(
-            select(User)
-            .where(User.role == "admin", User.is_active.is_(True))
-            .order_by(User.id)
-            .with_for_update()
-        )
-    )
-    target = db.scalar(select(User).where(User.id == user_id).with_for_update())
-    if target is None:
-        db.rollback()
-        raise UserManagementError("用户不存在", 404)
-
+    _lock_admin_context(db, actor)
+    target = _lock_target(db, user_id)
     target.password_hash = hash_password(payload.password)
     record_audit(
         db,
