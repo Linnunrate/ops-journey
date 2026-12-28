@@ -54,15 +54,15 @@ app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="stat
 
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(
-    _: Request,
+    request: Request,
     exc: RequestValidationError,
 ) -> JSONResponse:
+    hide_input = request.url.path.startswith("/api/v1/auth/")
     errors = []
     for error in exc.errors():
         sanitized = dict(error)
-        if any(
-            str(part) in SENSITIVE_VALIDATION_FIELDS
-            for part in sanitized.get("loc", ())
+        if hide_input or any(
+            str(part) in SENSITIVE_VALIDATION_FIELDS for part in sanitized.get("loc", ())
         ):
             sanitized.pop("input", None)
         errors.append(sanitized)
