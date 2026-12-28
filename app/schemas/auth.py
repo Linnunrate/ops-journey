@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 Role = Literal["admin", "operator", "viewer"]
 
@@ -31,6 +31,21 @@ class UserCreate(BaseModel):
     )
     password: str = Field(min_length=8, max_length=72)
     role: Role = "viewer"
+
+
+class UserUpdate(BaseModel):
+    role: Role | None = None
+    is_active: bool | None = None
+
+    @model_validator(mode="after")
+    def require_at_least_one_field(self):
+        if self.role is None and self.is_active is None:
+            raise ValueError("至少提供一个修改字段")
+        return self
+
+
+class UserPasswordReset(BaseModel):
+    password: str = Field(min_length=8, max_length=72)
 
 
 class UserOut(BaseModel):
