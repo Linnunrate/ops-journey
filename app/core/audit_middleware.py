@@ -17,8 +17,7 @@ MUTATING_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 WRITE_ROLES = ("admin", "operator")
 
 _PATH_RULES: list[tuple[str, str, str, str]] = [
-    # auth / users
-    ("POST", "/api/v1/auth/users", "user.create", "user"),
+    # assets
     ("POST", "/assets/new", "host.create", "host"),
     ("POST", "/assets/{host_id}/edit", "host.update", "host"),
     ("POST", "/assets/{host_id}/delete", "host.delete", "host"),
