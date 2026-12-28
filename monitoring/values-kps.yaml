@@ -1,0 +1,80 @@
+prometheusOperator:
+  tls:
+    enabled: false
+  image:
+    registry: quay.io
+    repository: prometheus-operator/prometheus-operator
+    tag: v0.96.0
+  prometheusConfigReloader:
+    image:
+      registry: quay.io
+      repository: prometheus-operator/prometheus-config-reloader
+      tag: v0.96.0
+  admissionWebhooks:
+    enabled: false
+    patch:
+      enabled: false
+
+prometheus:
+  service:
+    type: NodePort
+    nodePort: 30090
+  prometheusSpec:
+    image:
+      registry: quay.io
+      repository: prometheus/prometheus
+      tag: v3.17.0-distroless
+    retention: 6h
+    serviceMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        memory: 1Gi
+
+alertmanager:
+  enabled: false
+
+thanosRuler:
+  enabled: false
+
+grafana:
+  image:
+    registry: docker.io
+    repository: grafana/grafana
+    tag: 13.4.1-distroless
+  sidecar:
+    image:
+      registry: quay.io
+      repository: kiwigrid/k8s-sidecar
+      tag: 2.20.0
+  adminUser: admin
+  adminPassword: "OpsJourney2026"
+  service:
+    type: NodePort
+    nodePort: 30091
+  defaultDashboardsEnabled: true
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+
+prometheus-node-exporter:
+  image:
+    registry: quay.io
+    repository: prometheus/node-exporter
+    tag: v1.13.1
+  kubeRbacProxy:
+    enabled: false
+
+kube-state-metrics:
+  image:
+    registry: registry.k8s.io
+    repository: kube-state-metrics/kube-state-metrics
+    tag: v2.21.0
+  kubeRbacProxy:
+    enabled: false
