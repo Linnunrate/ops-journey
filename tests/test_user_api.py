@@ -35,6 +35,13 @@ def _audit_response(client, admin_headers, action: str | None = None):
     return response
 
 
+def _assert_validation_error_redacted(response, secret: str):
+    assert response.status_code == 422, response.text
+    assert secret not in response.text
+    detail = response.json()["detail"]
+    assert all("input" not in error for error in detail)
+
+
 def test_user_management_writes_require_admin(client, admin_headers):
     operator_headers = _api_headers(client, OPERATOR)
     viewer_headers = _api_headers(client, VIEWER)
@@ -269,9 +276,7 @@ def test_reset_password_204_changes_login_and_audits_without_secret(
         json={"password": short_password},
         headers=admin_headers,
     )
-    assert too_short.status_code == 422
-    assert short_password not in too_short.text
-    assert all("input" not in error for error in too_short.json()["detail"])
+    _assert_validation_error_redacted(too_short, short_password)
     missing = client.post(
         "/api/v1/auth/users/999999/reset-password",
         json={"password": new_password},
@@ -289,3 +294,35 @@ def test_reset_password_204_changes_login_and_audits_without_secret(
     serialized = json.dumps(data)
     assert new_password not in serialized
     assert "password_hash" not in serialized
+
+
+def test_validation_errors_never_echo_passwords(client, admin_headers):
+    secret = "ValidatorSecret!123"
+    operator_id = _users(client, admin_headers)["operator"]["id"]
+    reset_url = f"/api/v1/auth/users/{operator_id}/reset-password"
+    cases = (
+        ("POST", "/api/v1/auth/login/json", {"json": {"password": secret}}),
+        ("POST", "/api/v1/auth/login", {"data": {"password": secret}}),
+        ("POST", reset_url, {"json": {"new_password": secret}}),
+        (
+            "PATCH",
+            f"/api/v1/auth/users/{operator_id}",
+            {"json": {"password": secret}},
+        ),
+    )
+
+    for method, url, request_kwargs in cases:
+        response = client.request(
+            method,
+            url,
+            headers=admin_headers,
+            **request_kwargs,
+        )
+        _assert_validation_error_redacted(response, secret)
+
+    malformed = client.post(
+        reset_url,
+        content='{"password": "' + secret + '"',
+        headers={**admin_headers, "Content-Type": "application/json"},
+    )
+    _assert_validation_error_redacted(malformed, secret)
