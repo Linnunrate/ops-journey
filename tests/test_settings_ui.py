@@ -87,6 +87,14 @@ def test_settings_access_control_and_navigation(client, db):
     for path, data in forbidden_posts:
         assert client.post(path, data=data).status_code == 403
 
+    users = _users_by_name(db)
+    assert "blocked" not in users
+    assert users["operator"].role == "operator"
+    assert verify_password(OPERATOR[1], users["operator"].password_hash)
+    assert verify_password(VIEWER[1], users["viewer"].password_hash)
+    db.rollback()
+    assert list(db.scalars(select(AuditLog))) == []
+
     assets = client.get("/assets")
     assert assets.status_code == 200
     assert 'href="/settings"' not in assets.text
@@ -247,7 +255,7 @@ def test_settings_role_change_audit_validation_and_self_protection(client, db):
     assert response.headers["location"] == "/settings?msg=role_updated"
     page = client.get(response.headers["location"])
     assert page.status_code == 200
-    assert "用户角色已更新。" in page.text
+    assert "用户角色已保存。" in page.text
 
     users = _users_by_name(db)
     assert users["operator"].role == "viewer"

@@ -1,6 +1,7 @@
 import pytest
 from pydantic import ValidationError
 from sqlalchemy import select
+from sqlalchemy.orm import sessionmaker
 
 from app.core.security import hash_password, verify_password
 from app.models.audit import AuditLog
@@ -10,6 +11,7 @@ from app.services.user_service import (
     UserManagementError,
     create_user,
     reset_password,
+    toggle_user,
     update_user,
 )
 
@@ -22,6 +24,15 @@ def _get_user(db, username: str) -> User:
 
 def _audit_logs(db) -> list[AuditLog]:
     return list(db.scalars(select(AuditLog).order_by(AuditLog.id)))
+
+
+def _other_session(db):
+    return sessionmaker(
+        bind=db.get_bind(),
+        autoflush=False,
+        autocommit=False,
+        expire_on_commit=False,
+    )()
 
 
 def test_create_user_hashes_password_and_audits_once(db):
@@ -131,6 +142,50 @@ def test_update_user_noop_does_not_audit(db):
     assert _audit_logs(db) == []
 
 
+def test_update_user_reads_fresh_state_after_concurrent_change(db):
+    admin = _get_user(db, "admin")
+    viewer = _get_user(db, "viewer")
+    assert viewer.is_active is True
+
+    with _other_session(db) as other:
+        concurrently_updated = other.get(User, viewer.id)
+        assert concurrently_updated is not None
+        concurrently_updated.is_active = False
+        other.commit()
+
+    updated = update_user(
+        db,
+        viewer.id,
+        UserUpdate(is_active=False),
+        actor=admin,
+    )
+
+    assert updated.is_active is False
+    assert _audit_logs(db) == []
+
+
+def test_toggle_user_uses_locked_state_and_audits_fresh_transition(db):
+    admin = _get_user(db, "admin")
+    viewer = _get_user(db, "viewer")
+    assert viewer.is_active is True
+
+    with _other_session(db) as other:
+        concurrently_updated = other.get(User, viewer.id)
+        assert concurrently_updated is not None
+        concurrently_updated.is_active = False
+        other.commit()
+
+    toggled = toggle_user(db, viewer.id, actor=admin)
+
+    assert toggled.is_active is True
+    logs = _audit_logs(db)
+    assert len(logs) == 1
+    assert logs[0].detail == {
+        "username": "viewer",
+        "changes": {"is_active": {"from": False, "to": True}},
+    }
+
+
 def test_user_management_missing_user_returns_404(db):
     admin = _get_user(db, "admin")
 
@@ -173,7 +228,7 @@ def test_admin_cannot_disable_or_demote_self(db, payload):
     assert _audit_logs(db) == []
 
 
-def test_last_active_admin_guard_rejects_removing_final_admin(db):
+def test_revoked_actor_cannot_create_update_or_reset(db):
     second = User(
         username="second.admin",
         password_hash=hash_password("second-pass-123"),
@@ -189,15 +244,36 @@ def test_last_active_admin_guard_rejects_removing_final_admin(db):
     second.role = "viewer"
     db.commit()
     target = _get_user(db, "admin")
+    viewer = _get_user(db, "viewer")
+    viewer_id = viewer.id
+    operations = (
+        lambda: update_user(db, target.id, UserUpdate(is_active=False), actor=second),
+        lambda: reset_password(
+            db,
+            viewer_id,
+            UserPasswordReset(password="changed-pass-789"),
+            actor=second,
+        ),
+        lambda: create_user(
+            db,
+            UserCreate(username="revoked-actor-user", password="new-pass-789"),
+            actor=second,
+        ),
+    )
 
-    with pytest.raises(UserManagementError) as exc:
-        update_user(db, target.id, UserUpdate(is_active=False), actor=second)
+    for operation in operations:
+        with pytest.raises(UserManagementError) as exc:
+            operation()
+        assert exc.value.status_code == 403
+        assert exc.value.message == "只有启用中的管理员可以执行此操作"
 
-    assert exc.value.status_code == 409
-    assert exc.value.message == "至少保留一个启用中的管理员"
     current = _get_user(db, "admin")
     assert current.is_active is True
     assert current.role == "admin"
+    viewer = _get_user(db, "viewer")
+    assert viewer.role == "viewer"
+    assert verify_password("viewer12345", viewer.password_hash)
+    assert len(list(db.scalars(select(User)))) == 4
     assert _audit_logs(db) == []
 
 

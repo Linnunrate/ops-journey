@@ -56,6 +56,8 @@ def test_user_management_writes_require_admin(client, admin_headers):
         assert reset.status_code == expected
 
     assert _users(client, admin_headers)["operator"]["role"] == "operator"
+    assert _api_login(client, OPERATOR).status_code == 200
+    assert _api_login(client, VIEWER).status_code == 200
     assert _audit_response(client, admin_headers, "user.update").json()["total"] == 0
     assert _audit_response(client, admin_headers, "user.password_reset").json()["total"] == 0
 
@@ -177,6 +179,31 @@ def test_deactivation_blocks_login_and_existing_token_until_reenabled(
     ]
 
 
+def test_patch_role_and_activation_together_audits_both_changes(
+    client, admin_headers
+):
+    operator_id = _users(client, admin_headers)["operator"]["id"]
+
+    updated = client.patch(
+        f"/api/v1/auth/users/{operator_id}",
+        json={"role": "viewer", "is_active": False},
+        headers=admin_headers,
+    )
+
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["role"] == "viewer"
+    assert updated.json()["is_active"] is False
+    audit = _audit_response(client, admin_headers, "user.update").json()
+    assert audit["total"] == 1
+    assert audit["items"][0]["detail"] == {
+        "username": "operator",
+        "changes": {
+            "role": {"from": "operator", "to": "viewer"},
+            "is_active": {"from": True, "to": False},
+        },
+    }
+
+
 def test_patch_validation_404_and_self_protection(client, admin_headers):
     users = _users(client, admin_headers)
     admin_id = users["admin"]["id"]
@@ -236,12 +263,15 @@ def test_reset_password_204_changes_login_and_audits_without_secret(
         == 200
     )
 
+    short_password = "ZQ7!abc"
     too_short = client.post(
         f"/api/v1/auth/users/{operator_id}/reset-password",
-        json={"password": "short"},
+        json={"password": short_password},
         headers=admin_headers,
     )
     assert too_short.status_code == 422
+    assert short_password not in too_short.text
+    assert all("input" not in error for error in too_short.json()["detail"])
     missing = client.post(
         "/api/v1/auth/users/999999/reset-password",
         json={"password": new_password},
