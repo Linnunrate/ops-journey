@@ -30,6 +30,7 @@
 
 ```bash
 cd ~/ops-journey
+set -a; source .env; set +a    # 取 MYSQL_ROOT_PASSWORD；不要提交 .env
 docker compose up -d mysql
 docker exec ops-mysql mysql -uroot -p"$MYSQL_ROOT_PASSWORD" ops -e "
   SELECT COUNT(*) AS total,
