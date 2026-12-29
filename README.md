@@ -313,7 +313,7 @@ W8 学习与演练记录见 `notes/w8-k8s.md`。
 - [x] D1 kube-prometheus-stack：`helm install kps prometheus-community/kube-prometheus-stack`（chart 96.11.0，namespace `monitoring`；7 个镜像经 `docker save --platform linux/amd64` + `kind load image-archive` 离线导入）；Prometheus 30090、Grafana 30091 通过 firewall + `kubectl port-forward --address 0.0.0.0` 访问。
 - [x] D2 ops-demo Grafana 面板：UID `adskzpn`，7 个面板——Running Pods、Pod Restarts (10m)、Pod CPU、Pod Memory、Not Ready Pods、Abnormal Waiting Reason、OOM / Exit 137；PromQL 与正常基线见 `monitoring/grafana-dashboard-ops-demo.json`。
 - [x] D3 三类故障演练：OOM（32Mi/100Mi，Exit 137、CrashLoopBackOff、Restart 5）、探针失败（`/not-healthy` 404，恢复后 1/1 Running）、错误镜像（`ops-journey-app:no-such-tag`，ImagePullBackOff、Restart 0）；演练清单在 `monitoring/drills/`，记录见 `notes/w9-monitoring.md`。
-- [x] D4 项目 A 遗留：补齐 README W5/W6/W8 差异；设置页与用户管理已合入；W5 24h 替代口径与 5 个取舍见 `notes/w5-24h-observation.md`、`notes/project-a-retrospective.md`。
+- [x] D4 项目 A 遗留：补齐 README W5/W6/W8 差异；设置页与用户管理已完成（PR #10 待合并）；W5 24h 替代口径与 5 个取舍见 `notes/w5-24h-observation.md`、`notes/project-a-retrospective.md`。
 - [x] D5 PR 与合并（PR #9，`5473f40`，2026-12-28）。
 
 当前验证：
