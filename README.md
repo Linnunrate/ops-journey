@@ -2,7 +2,7 @@
 
 轻量运维平台，Python 运维开发实习项目。目标是覆盖“资产管理 → 无 Agent 采集 → 巡检报告 → 告警 → 审计”的闭环，并继续做到 K8s 部署、Helm、Prometheus/Grafana 监控与故障演练。
 
-当前进度（2026-12-29）：W1–W9 已完成并合并到 `main`（PR #1–#9）；项目 A 已完成验收收尾（W5 24h 替代口径 + 5 个取舍 + 设置页/用户管理，PR #10 待合并）；W10 项目 B 尚未开始。
+当前进度（2026-12-29）：W1–W9 已完成并合并到 `main`（PR #1–#9）；项目 A 已完成验收收尾（W5 24h 替代口径 + 5 个取舍 + 设置页/用户管理，PR #10 已合并 75f3b30）；W10 项目 B 尚未开始。
 
 ## 技术栈
 
@@ -313,7 +313,7 @@ W8 学习与演练记录见 `notes/w8-k8s.md`。
 - [x] D1 kube-prometheus-stack：`helm install kps prometheus-community/kube-prometheus-stack`（chart 96.11.0，namespace `monitoring`；7 个镜像经 `docker save --platform linux/amd64` + `kind load image-archive` 离线导入）；Prometheus 30090、Grafana 30091 通过 firewall + `kubectl port-forward --address 0.0.0.0` 访问。
 - [x] D2 ops-demo Grafana 面板：UID `adskzpn`，7 个面板——Running Pods、Pod Restarts (10m)、Pod CPU、Pod Memory、Not Ready Pods、Abnormal Waiting Reason、OOM / Exit 137；PromQL 与正常基线见 `monitoring/grafana-dashboard-ops-demo.json`。
 - [x] D3 三类故障演练：OOM（32Mi/100Mi，Exit 137、CrashLoopBackOff、Restart 5）、探针失败（`/not-healthy` 404，恢复后 1/1 Running）、错误镜像（`ops-journey-app:no-such-tag`，ImagePullBackOff、Restart 0）；演练清单在 `monitoring/drills/`，记录见 `notes/w9-monitoring.md`。
-- [x] D4 项目 A 遗留：补齐 README W5/W6/W8 差异；设置页与用户管理已完成（PR #10 待合并）；W5 24h 替代口径与 5 个取舍见 `notes/w5-24h-observation.md`、`notes/project-a-retrospective.md`。
+- [x] D4 项目 A 遗留：补齐 README W5/W6/W8 差异；设置页与用户管理已完成（PR #10 已合并 75f3b30）；W5 24h 替代口径与 5 个取舍见 `notes/w5-24h-observation.md`、`notes/project-a-retrospective.md`。
 - [x] D5 PR 与合并（PR #9，`5473f40`，2026-12-28）。
 
 当前验证：
@@ -326,7 +326,7 @@ W8 学习与演练记录见 `notes/w8-k8s.md`。
 
 > 说明：kube-prometheus-stack 是离线镜像 + 本地 values；`monitoring/values-kps.yaml` 关闭了 Alertmanager 和 admission webhook TLS，仅用于 kind 实验环境，不是生产告警配置。
 
-## 设置页 / 用户管理（待合并 PR #10）
+## 设置页 / 用户管理（PR #10 已合并 75f3b30）
 
 - 仅 `admin` 可访问 `/settings`；可查看用户列表、创建用户、改角色（admin/operator/viewer）、启停、重置密码；只读展示系统状态（版本、scheduler 开关、session 时长、钉钉/企微是否配置，均不返回密钥）。
 - 服务级规则：不能停用/降级自己；必须保留至少一个启用管理员；用户变更与审计同一事务提交，审计不记录明文密码或哈希。
