@@ -2,7 +2,7 @@
 
 轻量运维平台，Python 运维开发实习项目。目标是覆盖“资产管理 → 无 Agent 采集 → 巡检报告 → 告警 → 审计”的闭环，并继续做到 K8s 部署、Helm、Prometheus/Grafana 监控与故障演练。
 
-当前进度（2026-12-29）：W1–W9 已完成并合并到 `main`（PR #1–#9）；项目 A 已完成验收收尾（W5 24h 替代口径 + 5 个取舍 + 设置页/用户管理，PR #10 已合并 75f3b30）；W10 项目 B 尚未开始。
+当前进度（2026-12-29）：W1–W9 已完成并合并到 `main`（PR #1–#9）；项目 A 已完成验收收尾（W5 24h 由 W8 24h 补做覆盖 + 5 个取舍 + 设置页/用户管理，PR #10 已合并 75f3b30）；W10 项目 B 尚未开始。
 
 ## 技术栈
 
@@ -175,7 +175,7 @@ CSV 导入规则：UTF-8（支持 BOM）、首行表头、最多 100 行、最�
 - [x] D4 巡检页面：任务列表/新建/编辑/启停/立即执行，报告列表/在线查看/下载/重试；运行中每 3 秒自动刷新
 - [x] D5 测试：`pytest -q` → **42 passed**，覆盖率约 **80%**（W5 新增 7 个测试）
 - [x] 真实 VM 联调：`local-01` 手动巡检成功（1/1，HTML 6310 bytes）；`* * * * *` 定时触发成功（report #2，`trigger=scheduled`）
-- [x] 长稳观察（替代口径，2026-12-29 收尾）：W6 任务 `W6-24h-local-01` 跨 3.7 天生成 **141 份报告、141 success / 0 failed**；夜间 VM 关机导致 4 个空档，**没有连续 24h**，连续 24h 由 W8 观察覆盖。证据与边界见 `notes/w5-24h-observation.md`；不再单独补测。
+- [x] 长稳观察（W8 24h 补做覆盖，2026-12-29 收尾）：W5 定时采集由 W6 任务 `W6-24h-local-01` 跨 3.7 天生成 **141 份报告、141 success / 0 failed** 证明调度稳定；夜间 VM 关机导致 4 个空档，未形成 W5 连续 24h。后续 W8 的 24h 观察（12/26 21:37–12/27 21:37）就是补做的连续 24h 稳定性观察，覆盖集群/ops-app（W5 定时任务在 W8 的 K8s 库中未单独留记录）。证据与边界见 `notes/w5-24h-observation.md`；不再单独补测。
 - [x] PR 创建与合并（PR #5；补合到 main `d4c9c30`）
 
 巡检报告默认保存到 `reports/inspection_{report_id}.html`（已加入 `.gitignore`）；任务删除时清理对应报告文件。阈值：CPU/内存 ≥85%、磁盘 ≥80%、load1 ≥2 记为异常；采集失败也计入异常。
@@ -313,7 +313,7 @@ W8 学习与演练记录见 `notes/w8-k8s.md`。
 - [x] D1 kube-prometheus-stack：`helm install kps prometheus-community/kube-prometheus-stack`（chart 96.11.0，namespace `monitoring`；7 个镜像经 `docker save --platform linux/amd64` + `kind load image-archive` 离线导入）；Prometheus 30090、Grafana 30091 通过 firewall + `kubectl port-forward --address 0.0.0.0` 访问。
 - [x] D2 ops-demo Grafana 面板：UID `adskzpn`，7 个面板——Running Pods、Pod Restarts (10m)、Pod CPU、Pod Memory、Not Ready Pods、Abnormal Waiting Reason、OOM / Exit 137；PromQL 与正常基线见 `monitoring/grafana-dashboard-ops-demo.json`。
 - [x] D3 三类故障演练：OOM（32Mi/100Mi，Exit 137、CrashLoopBackOff、Restart 5）、探针失败（`/not-healthy` 404，恢复后 1/1 Running）、错误镜像（`ops-journey-app:no-such-tag`，ImagePullBackOff、Restart 0）；演练清单在 `monitoring/drills/`，记录见 `notes/w9-monitoring.md`。
-- [x] D4 项目 A 遗留：补齐 README W5/W6/W8 差异；设置页与用户管理已完成（PR #10 已合并 75f3b30）；W5 24h 替代口径与 5 个取舍见 `notes/w5-24h-observation.md`、`notes/project-a-retrospective.md`。
+- [x] D4 项目 A 遗留：补齐 README W5/W6/W8 差异；设置页与用户管理已完成（PR #10 已合并 75f3b30）；W5 24h 由 W8 24h 补做覆盖与 5 个取舍见 `notes/w5-24h-observation.md`、`notes/project-a-retrospective.md`。
 - [x] D5 PR 与合并（PR #9，`5473f40`，2026-12-28）。
 
 当前验证：

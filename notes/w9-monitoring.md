@@ -28,6 +28,6 @@
 
 ## 结论与收尾
 - 三个故障都能在 Grafana 上被识别
-- W5 巡检调度器 24h 长稳改按替代口径收尾：W6 任务 `W6-24h-local-01` 跨 3.7 天 141 次成功/0 失败，夜间 VM 关机无连续 24h；连续 24h 由 W8 观察覆盖。详见 `notes/w5-24h-observation.md`
+- W5 巡检调度器 24h 长稳由后续 W8 的 24h 观察补做覆盖：W6 任务 `W6-24h-local-01` 跨 3.7 天 141 次成功/0 失败，夜间 VM 关机无连续 24h；W8 连续 24h 观察覆盖集群/ops-app（W5 定时任务在 K8s 库中未单独留记录）。详见 `notes/w5-24h-observation.md`
 - 项目 A 的 5 个取舍总结见 `notes/project-a-retrospective.md`
 - `bad-image` 演练后已删除，default 命名空间恢复 7 个 Running Pod；`probe-demo`、`oom-demo` 已清理
