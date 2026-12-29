@@ -25,7 +25,9 @@
         {% else %}
         <span class="nav-item disabled" title="管理员/运维可见">审计</span>
         {% endif %}
-        <span class="nav-item disabled" title="后续版本">设置</span>
+        {% if user.role == 'admin' %}
+        <a class="nav-item {% if active|default('') == 'settings' %}active{% endif %}" href="/settings">设置</a>
+        {% endif %}
       </nav>
       <div class="sidebar-foot">
         <span>W6</span>

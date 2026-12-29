@@ -1,8 +1,8 @@
 # ops-journey
 
-轻量运维平台，Python 运维开发实习项目。目标是覆盖“资产管理 → 无 Agent 采集 → 巡检报告 → 告警”的最小闭环，同时练习 FastAPI、MySQL、Docker、Alembic、JWT 和 pytest。
+轻量运维平台，Python 运维开发实习项目。目标是覆盖“资产管理 → 无 Agent 采集 → 巡检报告 → 告警 → 审计”的闭环，并继续做到 K8s 部署、Helm、Prometheus/Grafana 监控与故障演练。
 
-当前进度：W1–W7 已完成并合并到 `main`（PR #1–#7）；W8 功能与 24h 观察已完成，待提交 PR/合并。
+当前进度（2026-12-29）：W1–W9 已完成并合并到 `main`（PR #1–#9）；项目 A 已完成验收收尾（W5 24h 替代口径 + 5 个取舍 + 设置页/用户管理，PR #10 待合并）；W10 项目 B 尚未开始。
 
 ## 技术栈
 
@@ -10,28 +10,31 @@
 - SQLAlchemy 2.0 + Alembic + MySQL 8.4
 - JWT（PyJWT）+ bcrypt（passlib）
 - Jinja2 服务端模板 + 自研轻量 CSS（无 CDN、无前端构建链）
-- Docker Compose（MySQL）
-- pytest + httpx + pytest-cov
+- APScheduler（巡检/告警调度）+ Paramiko（SSH 无 Agent 采集）+ cryptography（Fernet 凭据加密）
+- Docker Compose（MySQL/App）+ kind Kubernetes（1 控 2 工）+ Helm
+- kube-prometheus-stack（Prometheus + Grafana + kube-state-metrics + node-exporter）
+- pytest + httpx + pytest-cov；ruff；GitHub Actions CI
 
 ## 目录结构
 
 ```text
 app/
-  api/v1/          auth / hosts / groups / tags 路由
-  core/            配置与 JWT、密码哈希
+  api/v1/          auth / hosts / groups / tags / inspection / alerts / audit 路由
+  core/            配置、JWT、密码哈希、加密
   db/              Base 与 Session
   models/          9 张核心表
   schemas/         请求与响应模型
-  services/        host_import.py、collector.py、collect_service.py、inspection_service.py、scheduler.py
-  web/             routes.py 服务端页面路由
-  templates/       Jinja2 模板（登录、资产、指标、巡检、报告、导入）
+  services/        host_import、collector、collect_service、inspection_service、scheduler、alert_service、audit_service、user_service
+  web/             routes.py / alerts_routes.py / audit_routes.py / settings_routes.py 服务端页面路由
+  templates/       Jinja2 模板（登录、资产、指标、巡检、报告、告警、审计、设置）
   static/          app.css
 alembic/           数据库迁移
-docs/              需求文档与项目原型
-notes/             W1 Linux/Git、W7 K8s 学习记录
-scripts/           seed_user.py、bench_collect.py、bench_sshd.sh
 k8s/               kind 配置与 K8s 部署清单
-tests/             API 测试
+monitoring/        kube-prometheus-stack values、ops-demo dashboard JSON、3 个故障演练 YAML
+docs/              需求文档、项目原型、架构说明、设置页设计
+notes/             W1 Linux/Git、W7 K8s、W8 24h、W9 监控演练、W5 24h 证据、项目 A 5 个取舍
+scripts/           seed_user.py、bench_collect.py、bench_sshd.sh、check_w8.sh
+tests/             API/服务/页面测试（122 个）
 docker-compose.yml MySQL 服务
 ```
 
@@ -83,7 +86,7 @@ pytest -q
 pytest -q --cov=app --cov-report=term-missing
 ```
 
-当前结果：`42 passed`，覆盖率约 `80%`（W5 后；35 个 W4 测试 + 7 个 W5 测试）。
+当前结果（2026-12-29）：**122 passed**，覆盖率 **85%**（`pytest -q --cov=app --cov-report=term`；W9 设置页/用户管理后）；`ruff check app tests` 与 `git diff --check` 均通过。
 
 如果测试库密码与默认值不同，用环境变量覆盖：
 
@@ -100,6 +103,8 @@ TEST_DATABASE_URL='mysql+pymysql://ops:你的密码@127.0.0.1:3306/ops_test?char
 | POST | `/api/v1/auth/login/json` | JSON 登录 | 公开 |
 | GET | `/api/v1/auth/me` | 当前用户 | 登录 |
 | GET/POST | `/api/v1/auth/users` | 用户列表/创建 | admin |
+| PATCH | `/api/v1/auth/users/{user_id}` | 修改角色/启停（禁止自降级/自停用，保留至少一个启用管理员） | admin |
+| POST | `/api/v1/auth/users/{user_id}/reset-password` | 重置密码（审计不记录密码） | admin |
 | GET/POST | `/api/v1/hosts` | 主机列表/创建 | 登录 / admin+operator |
 | POST | `/api/v1/hosts/import` | CSV 批量导入（≤100 行） | admin+operator |
 | GET/PATCH/DELETE | `/api/v1/hosts/{host_id}` | 主机详情/更新/删除 | 登录 / admin+operator |
@@ -117,10 +122,16 @@ TEST_DATABASE_URL='mysql+pymysql://ops:你的密码@127.0.0.1:3306/ops_test?char
 | GET | `/api/v1/inspection/reports/{report_id}` | 报告详情（含 summary） | 登录 |
 | GET | `/api/v1/inspection/reports/{report_id}/download` | 下载 HTML 报告 | 登录 |
 | POST | `/api/v1/inspection/reports/{report_id}/retry` | 重试失败报告（仅 failed） | admin+operator |
+| GET/POST | `/api/v1/alert-rules` | 告警规则列表/创建 | 登录 / admin+operator |
+| GET/PATCH/DELETE | `/api/v1/alert-rules/{rule_id}` | 告警规则详情/更新/删除 | 登录 / admin+operator |
+| GET | `/api/v1/alerts` | 告警事件列表 | 登录 |
+| GET | `/api/v1/alerts/{event_id}` | 告警事件详情 | 登录 |
+| POST | `/api/v1/alerts/{event_id}/ack` | 确认告警（resolved 返回 409） | admin+operator |
+| GET | `/api/v1/audit-logs` | 审计日志（动作/资源/用户/关键词/时间筛选） | admin+operator |
 
 主机列表支持：`page`、`page_size`、`keyword`、`group_id`、`status`、`tag`。
 
-## Web 页面（W3）
+## Web 页面
 
 | 路径 | 说明 |
 |---|---|
@@ -136,8 +147,15 @@ TEST_DATABASE_URL='mysql+pymysql://ops:你的密码@127.0.0.1:3306/ops_test?char
 | `/inspection/tasks/{id}/edit` | 编辑巡检任务（admin/operator） |
 | `/inspection/reports/{id}` | 在线查看巡检报告 HTML |
 | `/inspection/reports/{id}/download` | 下载巡检报告 HTML |
+| `/alerts` | 告警中心：规则/事件/静默 Tab、事件确认 |
+| `/alerts/rules/new`、`/alerts/rules/{id}/edit` | 告警规则新建/编辑/启停/删除 |
+| `/audit` | 审计日志页面（admin/operator） |
+| `/settings` | 设置页：用户列表、创建用户、改角色、启停、重置密码、只读系统状态（仅 admin） |
+| `/settings/users/new`、`/settings/users/{id}/reset-password` | 用户创建/重置密码页面（仅 admin） |
 
 页面覆盖资产台账、指标采集、巡检报告、告警与审计；当前登录用户通过 Cookie 识别，未登录跳转 `/login`；viewer 隐藏写按钮并由后端返回 403。
+
+设置页的写操作走 `user_service`：角色变更、启停、重置密码与审计记录在同一事务内提交；不允许停用自己、不降级自己、不留下 0 个启用管理员；全新密码/哈希不进入审计 `detail`。页面只隐藏入口，真正权限仍由 API 依赖层校验。
 
 CSV 导入规则：UTF-8（支持 BOM）、首行表头、最多 100 行、最大 1MB；必填 `hostname,ip,username`，可选 `ssh_port,auth_type,group,tags,remark`；任何一行有错则整批不导入，错误返回行号/字段/原因。
 
@@ -157,10 +175,20 @@ CSV 导入规则：UTF-8（支持 BOM）、首行表头、最多 100 行、最�
 - [x] D4 巡检页面：任务列表/新建/编辑/启停/立即执行，报告列表/在线查看/下载/重试；运行中每 3 秒自动刷新
 - [x] D5 测试：`pytest -q` → **42 passed**，覆盖率约 **80%**（W5 新增 7 个测试）
 - [x] 真实 VM 联调：`local-01` 手动巡检成功（1/1，HTML 6310 bytes）；`* * * * *` 定时触发成功（report #2，`trigger=scheduled`）
-- [ ] 24h 长稳观察（未单独执行；W8 24h 观察覆盖集群稳定性，巡检调度器/报告生成未单独长稳，保留为遗留）
+- [x] 长稳观察（替代口径，2026-12-29 收尾）：W6 任务 `W6-24h-local-01` 跨 3.7 天生成 **141 份报告、141 success / 0 failed**；夜间 VM 关机导致 4 个空档，**没有连续 24h**，连续 24h 由 W8 观察覆盖。证据与边界见 `notes/w5-24h-observation.md`；不再单独补测。
 - [x] PR 创建与合并（PR #5；补合到 main `d4c9c30`）
 
 巡检报告默认保存到 `reports/inspection_{report_id}.html`（已加入 `.gitignore`）；任务删除时清理对应报告文件。阈值：CPU/内存 ≥85%、磁盘 ≥80%、load1 ≥2 记为异常；采集失败也计入异常。
+
+### 项目 A 收尾：5 个取舍
+
+完整版见 `notes/project-a-retrospective.md`，面试按“选择 → 代价 → 边界”复述：
+
+1. **无 Agent SSH 采集**：50 台 benchmark 5.98s/300 指标；代价是并发/超时/密钥轮换受限，定位 50 台级，规模上去换 Agent 或 Prometheus exporter。
+2. **线程池 + 单机超时隔离**：失败只写 `last_error`，不阻塞整批；默认并发 10、单机超时 10s；更快需要连接复用/异步 SSH/压测目标机。
+3. **APScheduler + 后台线程 + HTML 落盘**：单实例最简单，失败可重试、删任务清报告；没有分布式锁，跨夜依赖 VM 开机；生产换队列/Redis 锁/CronJob。
+4. **规则轮询 + 连续 N 次 + 静默窗**：事件/通知解耦，通知失败不影响落库；单实例评估、7 天指标保留；生产接 Alertmanager 或独立告警平台。
+5. **API RBAC + 页面隐藏 + 设置页服务级审计**：权限在 API 强制，设置页变更与审计同事务、密码不入审计、保留最后一个启用管理员；审计中间件仍是 best-effort，生产补 SSO/MFA/分区留存。
 
 ## W4 验收（已合并 PR #3）
 
@@ -215,7 +243,7 @@ W3 合并后在 `main` 上复跑：`34 passed`，覆盖率约 `89%`；PR #2 共 
 - `.env` 不入库；`SECRET_KEY`、数据库密码不要提交。
 - `docs/requirements.md` 是 W2 的范围基线，原型在 `docs/prototype/`。
 - 当前数据库模型按需求文档实现 9 张表；标签用 `hosts.tags` JSON 字段，暂不做独立标签表。
-- W2 已合并到 `main`（PR #1，2026-12-14）；W3 已合并（PR #2，`3e48154`，2026-12-15）；W4 已合并（PR #3，`aae4598`，2026-12-16）；W5 已合并（PR #5，补合 main `d4c9c30`，2026-12-16）；W6 已合并（PR #6，`577641c`，2026-12-21）；W7 已合并（PR #7，`2cdac05`，2026-12-22）；W8 已合并（PR #8，`fad7d85`，2026-12-28）。
+- W2 已合并到 `main`（PR #1，2026-12-14）；W3 已合并（PR #2，`3e48154`，2026-12-15）；W4 已合并（PR #3，`aae4598`，2026-12-16）；W5 已合并（PR #5，补合 main `d4c9c30`，2026-12-16）；W6 已合并（PR #6，`577641c`，2026-12-21）；W7 已合并（PR #7，`2cdac05`，2026-12-22）；W8 已合并（PR #8，`fad7d85`，2026-12-28）；W9 已合并（PR #9，`5473f40`，2026-12-28）。
 
 ## W6 验收（已合并 PR #6）
 
@@ -279,3 +307,30 @@ K8s 学习记录见 `notes/w7-k8s.md`。
 - 观察期唯一重启增长项：`demo-config` 21→45，为 `sleep 3600` 后正常退出（Completed，Exit 0），预期内
 
 W8 学习与演练记录见 `notes/w8-k8s.md`。
+
+## W9 验收（已合并 PR #9）
+
+- [x] D1 kube-prometheus-stack：`helm install kps prometheus-community/kube-prometheus-stack`（chart 96.11.0，namespace `monitoring`；7 个镜像经 `docker save --platform linux/amd64` + `kind load image-archive` 离线导入）；Prometheus 30090、Grafana 30091 通过 firewall + `kubectl port-forward --address 0.0.0.0` 访问。
+- [x] D2 ops-demo Grafana 面板：UID `adskzpn`，7 个面板——Running Pods、Pod Restarts (10m)、Pod CPU、Pod Memory、Not Ready Pods、Abnormal Waiting Reason、OOM / Exit 137；PromQL 与正常基线见 `monitoring/grafana-dashboard-ops-demo.json`。
+- [x] D3 三类故障演练：OOM（32Mi/100Mi，Exit 137、CrashLoopBackOff、Restart 5）、探针失败（`/not-healthy` 404，恢复后 1/1 Running）、错误镜像（`ops-journey-app:no-such-tag`，ImagePullBackOff、Restart 0）；演练清单在 `monitoring/drills/`，记录见 `notes/w9-monitoring.md`。
+- [x] D4 项目 A 遗留：补齐 README W5/W6/W8 差异；设置页与用户管理已完成（PR #10 待合并）；W5 24h 替代口径与 5 个取舍见 `notes/w5-24h-observation.md`、`notes/project-a-retrospective.md`。
+- [x] D5 PR 与合并（PR #9，`5473f40`，2026-12-28）。
+
+当前验证：
+
+- `kubectl get nodes`：3/3 Ready（`ops-lab`，kind 1 控 2 工）
+- `kubectl -n monitoring get pods`：Prometheus 2/2、Grafana 3/3、kube-state-metrics 1/1、node-exporter 3/3、operator 1/1 Running
+- Prometheus targets：**26 active / 20 up**；6 个 down 是 kind 单控制面未暴露的 kube-proxy×3、etcd、controller-manager、scheduler（预期）
+- PromQL：`count(up == 1)` = 20；`sum(kube_pod_status_phase{namespace="default",phase="Running"})` = 7；三类演练期间 `NotReady` 与 `Abnormal Waiting Reason`/`OOM` 面板可见
+- 故障演练后 `bad-image` 已删除、`NotReady=0`；`probe-demo`/`oom-demo` 清理完成
+
+> 说明：kube-prometheus-stack 是离线镜像 + 本地 values；`monitoring/values-kps.yaml` 关闭了 Alertmanager 和 admission webhook TLS，仅用于 kind 实验环境，不是生产告警配置。
+
+## 设置页 / 用户管理（待合并 PR #10）
+
+- 仅 `admin` 可访问 `/settings`；可查看用户列表、创建用户、改角色（admin/operator/viewer）、启停、重置密码；只读展示系统状态（版本、scheduler 开关、session 时长、钉钉/企微是否配置，均不返回密钥）。
+- 服务级规则：不能停用/降级自己；必须保留至少一个启用管理员；用户变更与审计同一事务提交，审计不记录明文密码或哈希。
+- API：`GET/POST /api/v1/auth/users`、`PATCH /api/v1/auth/users/{user_id}`、`POST /api/v1/auth/users/{user_id}/reset-password`；Web：`/settings`、`/settings/users/new`、`/settings/users/{user_id}/reset-password`。
+- 验证：`pytest -q` → **122 passed**（原 94 + 28 个 settings/user 测试）；`ruff check app tests` 全绿；`git diff --check` 干净；未新增数据库迁移（沿用 9 张表）。
+- 部署验证（kind `ops-lab`）：`ops-journey-app:settings-20261229` 镜像已加载 3 节点；`k8s/ops-app.yaml` 已固定该 tag；admin 登录后 `GET /settings` **200**，viewer 访问 `/settings` **403**，`GET /api/v1/auth/users` admin **200**；审计日志可见 `auth.login` 记录。
+- 设计与交付记录：`docs/superpowers/specs/2026-12-28-settings-page-design.md`、`docs/superpowers/plans/2026-12-28-settings-page-plan.md`。

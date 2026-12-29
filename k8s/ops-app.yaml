@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: app
-          image: ops-journey-app:latest
+    image: ops-journey-app:settings-20261229
           imagePullPolicy: IfNotPresent
           command: ["sh", "-c"]
           args:
@@ -77,4 +77,3 @@ spec:
     - name: http
       port: 8000
       targetPort: 8000
-

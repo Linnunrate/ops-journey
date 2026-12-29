@@ -1,19 +1,31 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_role
 from app.core.security import (
     create_access_token,
-    hash_password,
     verify_password,
 )
 from app.db.session import get_db
 from app.models.user import User
-from app.schemas.auth import LoginRequest, Token, UserCreate, UserOut
+from app.schemas.auth import (
+    LoginRequest,
+    Token,
+    UserCreate,
+    UserOut,
+    UserPasswordReset,
+    UserUpdate,
+)
 from app.services.audit_service import client_ip, record_audit
+from app.services.user_service import (
+    UserManagementError,
+    create_user as create_user_record,
+    list_users as list_user_records,
+    reset_password as reset_user_password,
+    update_user as update_user_record,
+)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -64,6 +76,10 @@ def _issue_token(user: User) -> Token:
     return Token(access_token=token, expires_in=expires_in)
 
 
+def _management_http_error(exc: UserManagementError) -> HTTPException:
+    return HTTPException(status_code=exc.status_code, detail=exc.message)
+
+
 @router.post("/login", response_model=Token, summary="OAuth2 password login")
 def login(
     request: Request,
@@ -112,7 +128,7 @@ def list_users(
     _: User = Depends(require_role("admin")),
     db: Session = Depends(get_db),
 ) -> list[User]:
-    return list(db.scalars(select(User).order_by(User.id)))
+    return list_user_records(db)
 
 
 @router.post(
@@ -123,30 +139,65 @@ def list_users(
 )
 def create_user(
     payload: UserCreate,
-    _: User = Depends(require_role("admin")),
+    request: Request,
+    current_user: User = Depends(require_role("admin")),
     db: Session = Depends(get_db),
 ) -> User:
-    exists = db.scalar(select(User.id).where(User.username == payload.username))
-    if exists is not None:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Username already exists",
-        )
-
-    user = User(
-        username=payload.username,
-        password_hash=hash_password(payload.password),
-        role=payload.role,
-        is_active=True,
-    )
-    db.add(user)
     try:
-        db.commit()
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Username already exists",
+        return create_user_record(
+            db,
+            payload,
+            actor=current_user,
+            ip=client_ip(request),
         )
-    db.refresh(user)
-    return user                                                                                                                                                                                                                                                                                                                                                                                                               
+    except UserManagementError as exc:
+        raise _management_http_error(exc) from exc
+
+
+@router.patch(
+    "/users/{user_id}",
+    response_model=UserOut,
+    summary="Update user role or activation (admin)",
+)
+def update_user(
+    user_id: int,
+    payload: UserUpdate,
+    request: Request,
+    current_user: User = Depends(require_role("admin")),
+    db: Session = Depends(get_db),
+) -> User:
+    try:
+        return update_user_record(
+            db,
+            user_id,
+            payload,
+            actor=current_user,
+            ip=client_ip(request),
+        )
+    except UserManagementError as exc:
+        raise _management_http_error(exc) from exc
+
+
+@router.post(
+    "/users/{user_id}/reset-password",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Reset user password (admin)",
+)
+def reset_password(
+    user_id: int,
+    payload: UserPasswordReset,
+    request: Request,
+    current_user: User = Depends(require_role("admin")),
+    db: Session = Depends(get_db),
+) -> Response:
+    try:
+        reset_user_password(
+            db,
+            user_id,
+            payload,
+            actor=current_user,
+            ip=client_ip(request),
+        )
+    except UserManagementError as exc:
+        raise _management_http_error(exc) from exc
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

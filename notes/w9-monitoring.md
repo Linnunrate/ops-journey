@@ -26,6 +26,8 @@
 - 结果：0/1、ImagePullBackOff，事件 ErrImagePull → Back-off，Restart 0
 - Grafana：NotReady=1、Abnormal Waiting Reason=bad-image/ImagePullBackOff、OOM 为空
 
-## 结论与遗留
+## 结论与收尾
 - 三个故障都能在 Grafana 上被识别
-- W5 巡检调度器 24h 长稳未单独执行，保留
+- W5 巡检调度器 24h 长稳改按替代口径收尾：W6 任务 `W6-24h-local-01` 跨 3.7 天 141 次成功/0 失败，夜间 VM 关机无连续 24h；连续 24h 由 W8 观察覆盖。详见 `notes/w5-24h-observation.md`
+- 项目 A 的 5 个取舍总结见 `notes/project-a-retrospective.md`
+- `bad-image` 演练后已删除，default 命名空间恢复 7 个 Running Pod；`probe-demo`、`oom-demo` 已清理
